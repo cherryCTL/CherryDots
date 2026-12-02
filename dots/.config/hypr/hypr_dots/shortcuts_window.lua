@@ -7,7 +7,17 @@ local vars = require("hypr_dots.variables")
 
 hl.bind(vars.mainMod .. " + x", hl.dsp.window.pseudo())
 hl.bind(vars.mainMod .. " + C", hl.dsp.layout("togglesplit"))
-hl.bind(vars.mainMod .. " + B", hl.dsp.layout("colresize +conf"))
+-- Column resizing is a Scrolling-layout dispatcher. Keep the original
+-- action unchanged, but only dispatch it when Scrolling is active so that
+-- pressing Super+B in Dwindle does not send an unsupported layout command.
+hl.bind(vars.mainMod .. " + B", function()
+    local ok, current_layout = pcall(hl.get_config, "general.layout")
+    if not ok or current_layout ~= "scrolling" then
+        return
+    end
+
+    hl.dispatch(hl.dsp.layout("colresize +conf"))
+end)
 hl.bind(vars.mainMod .. " + V", change_layouts)
 hl.bind(vars.mainMod .. " + Q", hl.dsp.window.close())
 

@@ -48,8 +48,8 @@ local appearances = {
         config = {
             general = {
                 border_size = 1,
-                gaps_in = 2,
-                gaps_out = 2,
+                gaps_in = 0,
+                gaps_out = 0,
             },
             decoration = {
                 active_opacity = 1.0,
@@ -155,7 +155,7 @@ local appearances = {
                     enabled = false,
                 },
                 active_opacity = 0.97,
-                inactive_opacity = 0.89,
+                inactive_opacity = 0.95,
                 fullscreen_opacity = 1.0,
                 rounding = 14,
                 rounding_power = 4,
@@ -205,7 +205,7 @@ local appearances = {
                     enabled = false,
                 },
                 active_opacity = 0.98,
-                inactive_opacity = 0.95,
+                inactive_opacity = 0.96,
                 fullscreen_opacity = 1.0,
                 rounding = 8,
                 rounding_power = 3,
@@ -248,7 +248,7 @@ local appearances = {
                     enabled = false,
                 },
                 active_opacity = 0.95,
-                inactive_opacity = 0.90,
+                inactive_opacity = 0.93,
                 fullscreen_opacity = 1.0,
                 rounding = 16,
                 rounding_power = 4,
@@ -300,7 +300,7 @@ local appearances = {
                     velocity_epsilon = 1.6,
                 },
                 active_opacity = 0.96,
-                inactive_opacity = 0.92,
+                inactive_opacity = 0.94,
                 fullscreen_opacity = 1.0,
                 rounding = 12,
                 rounding_power = 4,
@@ -341,6 +341,85 @@ local appearances = {
 -- The switcher and keybinds live in shortcuts_system.lua.
 -- ============================================================
 
+-- Every profile receives a complete baseline before its own values are
+-- applied. This prevents settings changed at runtime (for example blur
+-- size/passes, wobble, glow, motion blur, or omitted blur fields) from
+-- leaking into the next appearance profile.
+local appearance_defaults = {
+    general = {
+        border_size = 1,
+        gaps_in = 0,
+        gaps_out = 0,
+    },
+    decoration = {
+        active_opacity = 1.0,
+        inactive_opacity = 1.0,
+        fullscreen_opacity = 1.0,
+        rounding = 0,
+        rounding_power = 2,
+        shadow = {
+            enabled = false,
+            range = 0,
+            render_power = 1,
+        },
+        glow = {
+            enabled = false,
+        },
+        motion_blur = {
+            enabled = false,
+        },
+        wobble = {
+            enabled = false,
+            mesh = 14,
+            stiffness = 160.0,
+            damping = 7.2,
+            mass = 1.2,
+            intensity = 0.40,
+            value_epsilon = 0.20,
+            velocity_epsilon = 1.6,
+        },
+        blur = {
+            enabled = false,
+            variant = "kawase",
+            size = 1,
+            passes = 1,
+            noise = 0.0,
+            contrast = 1.0,
+            brightness = 1.0,
+            vibrancy = 0.0,
+            vibrancy_darkness = 0.0,
+            ignore_opacity = false,
+            new_optimizations = true,
+            xray = false,
+            popups = false,
+            special = false,
+        },
+    },
+}
+
+local function deep_copy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+
+    local copy = {}
+    for key, nested_value in pairs(value) do
+        copy[key] = deep_copy(nested_value)
+    end
+    return copy
+end
+
+local function deep_merge(destination, source)
+    for key, value in pairs(source) do
+        if type(value) == "table" and type(destination[key]) == "table" then
+            deep_merge(destination[key], value)
+        else
+            destination[key] = deep_copy(value)
+        end
+    end
+    return destination
+end
+
 local M = {}
 local profiles_by_name = {}
 
@@ -361,10 +440,11 @@ function M.apply(name)
         return false, "Unknown appearance: " .. name
     end
 
+    -- Build a fresh, complete config for every application. The defaults
+    -- explicitly reset any runtime overrides omitted by a given profile.
+    local config = deep_merge(deep_copy(appearance_defaults), profile.config)
+
     -- Global policy: window shadows stay disabled for every appearance.
-    -- Enforce this at apply-time so no preset can accidentally re-enable them.
-    local config = profile.config
-    config.decoration = config.decoration or {}
     config.decoration.shadow = { enabled = false }
 
     local ok, err = pcall(hl.config, config)

@@ -32,7 +32,6 @@ M.wallpaper_rand = "noctalia msg wallpaper-random"
 M.colorpicker = auto_lan .. "hyprpicker -a -f hex"
 
 
-
 M.SystemUpdate = auto_lan .. [[kitty --title "System Update" bash -c '
 run_step() {
     label="$1"
