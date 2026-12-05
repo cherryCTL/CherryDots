@@ -7,6 +7,55 @@
 local M = {}
 
 -- ============================================================
+-- PER-PROFILE WINDOW OPEN/CLOSE ANIMATION STYLES
+-- ============================================================
+-- Edit any profile's value independently. These styles are applied to the
+-- windows, windowsIn, and windowsOut animation leaves.
+-- Supported by current Hyprland: slide [top|bottom|left|right],
+-- popin [1-100]%, and gnomed.
+local WINDOW_ANIMATION_STYLES = {
+    default = "slide",       -- fallback for any future profile without an entry
+    normal = "popin 99%",    -- almost no scaling; quick and understated
+    silk = "slide",          -- smooth, clean movement
+    lumen = "slide bottom",        -- distinctive but still polished
+    rush = "gnomed",    -- directional and energetic
+    arctic = "slide right", -- measured downward motion
+    jiggle = "popin 88%",    -- more pronounced scale for the springy profile
+    performance = "popin 99%", -- unused while this profile disables animations
+}
+
+local function is_valid_window_animation_style(style)
+    if type(style) ~= "string" then
+        return false
+    end
+
+    if style == "slide" or style == "popin" or style == "gnomed" then
+        return true
+    end
+
+    local slide_direction = style:match("^slide%s+(%a+)$")
+    if slide_direction == "left" or slide_direction == "right"
+        or slide_direction == "top" or slide_direction == "bottom" then
+        return true
+    end
+
+    local popin_percent = style:match("^popin%s+(%d+)%%$")
+    if popin_percent then
+        local percent = tonumber(popin_percent)
+        return percent ~= nil and percent >= 1 and percent <= 100
+    end
+
+    return false
+end
+
+for profile_name, style in pairs(WINDOW_ANIMATION_STYLES) do
+    assert(
+        is_valid_window_animation_style(style),
+        "Invalid window animation style for '" .. profile_name .. "': " .. tostring(style)
+    )
+end
+
+-- ============================================================
 -- GLOBAL WORKSPACE CONTROL
 -- ============================================================
 -- "vertical"   -> slidefadevert
@@ -24,6 +73,12 @@ assert(
 
 -- Workspace leaves all use one direction resolver. The style is generated
 -- when a profile is applied, so every profile follows the same setting.
+local window_leaves = {
+    windows = true,
+    windowsIn = true,
+    windowsOut = true,
+}
+
 local workspace_leaves = {
     workspaces = true,
     workspacesIn = true,
@@ -112,9 +167,9 @@ local profiles = {
         speed = 3.0,
         workspace_distance = "12%",
         settings = {
-            windows = { speed = 3.8, style = "popin 96%" },
-            windowsIn = { speed = 3.4, style = "popin 96%" },
-            windowsOut = { speed = 2.7, style = "popin 96%" },
+            windows = { speed = 2.2 },
+            windowsIn = { speed = 2.0 },
+            windowsOut = { speed = 1.6 },
             windowsMove = { speed = 2.8 },
             layers = { speed = 3.2, style = "fade" },
             layersIn = { speed = 3.2, style = "fade" },
@@ -132,9 +187,9 @@ local profiles = {
         speed = 3.2,
         workspace_distance = "14%",
         settings = {
-            windows = { speed = 3.2, style = "popin 94%" },
-            windowsIn = { speed = 3.2, style = "popin 94%" },
-            windowsOut = { speed = 2.56, style = "popin 94%" },
+            windows = { speed = 3.2 },
+            windowsIn = { speed = 3.2 },
+            windowsOut = { speed = 2.56 },
             windowsMove = { speed = 3.04 },
             layers = { speed = 3.2, style = "fade" },
             layersIn = { speed = 3.2, style = "fade" },
@@ -153,9 +208,9 @@ local profiles = {
         speed = 3.0,
         workspace_distance = "20%",
         settings = {
-            windows = { speed = 3.2, style = "popin 94%" },
-            windowsIn = { speed = 3.2, style = "popin 94%" },
-            windowsOut = { speed = 2.6, style = "popin 94%" },
+            windows = { speed = 3.2 },
+            windowsIn = { speed = 3.2 },
+            windowsOut = { speed = 2.6 },
             windowsMove = { speed = 2.8 },
             layers = { speed = 3.0, style = "slide bottom" },
             layersIn = { speed = 3.0, style = "slide bottom" },
@@ -174,9 +229,9 @@ local profiles = {
         speed = 3.8,
         workspace_distance = "16%",
         settings = {
-            windows = { speed = 4.1, style = "popin 98%" },
-            windowsIn = { speed = 4.1, style = "popin 98%" },
-            windowsOut = { speed = 3.4, style = "popin 98%" },
+            windows = { speed = 4.1 },
+            windowsIn = { speed = 4.1 },
+            windowsOut = { speed = 3.4 },
             windowsMove = { speed = 3.5 },
             layers = { speed = 3.9, style = "fade" },
             layersIn = { speed = 3.9, style = "fade" },
@@ -193,9 +248,9 @@ local profiles = {
         speed = 4.0,
         workspace_distance = "10%",
         settings = {
-            windows = { speed = 4.1, style = "popin 97%" },
-            windowsIn = { speed = 4.1, style = "popin 97%" },
-            windowsOut = { speed = 3.3, style = "popin 97%" },
+            windows = { speed = 4.1 },
+            windowsIn = { speed = 4.1 },
+            windowsOut = { speed = 3.3 },
             windowsMove = { speed = 3.7 },
             layers = { speed = 4.0, style = "slide bottom" },
             layersIn = { speed = 4.0, style = "slide bottom" },
@@ -212,9 +267,9 @@ local profiles = {
         speed = 3.4,
         workspace_distance = "22%",
         settings = {
-            windows = { speed = 3.6, style = "popin 90%" },
-            windowsIn = { speed = 3.6, style = "popin 90%" },
-            windowsOut = { speed = 2.9, style = "popin 90%" },
+            windows = { speed = 3.6 },
+            windowsIn = { speed = 3.6 },
+            windowsOut = { speed = 2.9 },
             windowsMove = { speed = 3.1 },
             layers = { speed = 3.5, style = "slide top" },
             layersIn = { speed = 3.5, style = "slide top" },
@@ -226,7 +281,7 @@ local profiles = {
     },
 }
 
-local function apply_leaf(leaf, profile, override)
+local function apply_leaf(leaf, profile, override, profile_name)
     local settings = override or {}
 
     -- Disabled profiles must not pass speed=0: Hyprland rejects
@@ -258,6 +313,13 @@ local function apply_leaf(leaf, profile, override)
     -- table. Every profile follows the same horizontal/vertical selection.
     if workspace_leaves[leaf] then
         args.style = workspace_style(profile.workspace_distance or "12%")
+    elseif window_leaves[leaf] then
+        -- Resolve the style from this profile's editable entry.
+        local style = WINDOW_ANIMATION_STYLES[profile_name] or WINDOW_ANIMATION_STYLES.default
+        if not is_valid_window_animation_style(style) then
+            error("Invalid window animation style for profile '" .. tostring(profile_name) .. "': " .. tostring(style))
+        end
+        args.style = style
     elseif settings.style then
         args.style = settings.style
     end
@@ -305,7 +367,7 @@ function M.apply(name, direction)
     -- Apply a root default, then explicitly set every leaf. This prevents
     -- styles and speeds from a previously active profile from leaking over.
     local ok, err = pcall(function()
-        apply_leaf("global", profile)
+        apply_leaf("global", profile, nil, name)
 
         for _, leaf in ipairs(leaves) do
             if leaf ~= "global" then
@@ -319,7 +381,7 @@ function M.apply(name, direction)
                 if is_angle_leaf or is_shadow_fade then
                     hl.animation({ leaf = leaf, enabled = false })
                 else
-                    apply_leaf(leaf, profile, profile.settings[leaf])
+                    apply_leaf(leaf, profile, profile.settings[leaf], name)
                 end
             end
         end

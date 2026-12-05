@@ -27,17 +27,27 @@ hl.bind(
     { locked = true, repeating = true }
 )
 
-hl.bind(
-    "XF86MonBrightnessUp",
-    hl.dsp.exec_cmd("brightnessctl set 5%+"),
-    { locked = true, repeating = true }
-)
+-- Keep the physical function-row hotkeys and Super shortcuts in sync.
+local function bind_brightness(key, adjustment)
+    hl.bind(
+        key,
+        hl.dsp.exec_cmd("brightnessctl set " .. adjustment),
+        { locked = true, repeating = true }
+    )
+end
 
+-- Lenovo function-row hotkeys (Fn layer):
+-- F5 reports XF86MonBrightnessDown -> lock screen.
+-- F6 reports XF86MonBrightnessUp   -> brightness down.
+-- F7 reports XF86Display           -> brightness up.
 hl.bind(
     "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd("brightnessctl set 5%-"),
-    { locked = true, repeating = true }
+    hl.dsp.exec_cmd(vars.lock_screen),
+    { locked = true }
 )
+
+bind_brightness("XF86MonBrightnessUp", "5%-")
+bind_brightness("XF86Display", "5%+")
 
 
 hl.bind(
@@ -76,30 +86,21 @@ hl.bind(
     { locked = true, repeating = true }
 )
 
+-- Super + function-row shortcuts mirror the physical Fn hotkey actions.
 hl.bind(
     vars.mainMod .. " + F5",
-    hl.dsp.exec_cmd("brightnessctl set 5%-"),
-    { locked = true, repeating = true }
-)
-
-hl.bind(
-    vars.mainMod .. " + F6",
-    hl.dsp.exec_cmd("brightnessctl set 5%+"),
-    { locked = true, repeating = true }
-)
-
-
-
-hl.bind(
-    vars.mainMod .. " + F8",
     hl.dsp.exec_cmd(vars.lock_screen),
     { locked = true }
 )
 
+bind_brightness(vars.mainMod .. " + F6", "5%-")
+bind_brightness(vars.mainMod .. " + F7", "5%+")
+
 hl.bind(
     vars.mainMod .. " + SHIFT + F8",
-    hl.dsp.exec_cmd(vars.power),
-    { locked = true }
+    hl.dsp.exec_cmd(
+        "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"
+    )
 )
 
 
@@ -179,12 +180,7 @@ hl.bind(
 
 
 
-hl.bind(
-    vars.mainMod .. " + CTRL+ f8",
-    hl.dsp.exec_cmd(
-        "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"
-    )
-)
+
 
 -- ============================================================
 -- APPEARANCE + ANIMATION PROFILE SWITCHER
@@ -281,11 +277,13 @@ end)
 
 -- ============================================================
 -- LIVE APPEARANCE CONTROLS
--- Super + Shift + =/-         -> active + inactive opacity (2% per step)
--- Super + Ctrl + =/-          -> outer gaps (1 px per step, no upper limit)
--- Super + Ctrl + Shift + =/-  -> inner gaps (1 px per step, no upper limit)
--- Super + Alt + =/-           -> blur size (1 per step, no upper limit)
--- Super + Ctrl + Alt + =/-    -> blur passes (1 per step, no upper limit)
+-- Super + Shift + =/-              -> active + inactive opacity (2% per step)
+-- Super + Ctrl + =/-               -> outer gaps (1 px per step, no upper limit)
+-- Super + Ctrl + Shift + =/-       -> inner gaps (1 px per step, no upper limit)
+-- Super + Alt + =/-                -> blur size (1 per step, no upper limit)
+-- Super + Ctrl + Alt + =/-         -> window rounding (1 px per step, min 0)
+-- Super + Alt + Shift + =/-      -> blur passes (1 per step, no upper limit)
+-- Super + Alt + Shift + KP +/-    -> blur passes (numpad alternative)
 -- ============================================================
 
 local OPACITY_STEP = 0.02
@@ -299,6 +297,8 @@ local BLUR_SIZE_STEP = 1
 local BLUR_SIZE_MIN = 1
 local BLUR_PASSES_STEP = 1
 local BLUR_PASSES_MIN = 1
+local ROUNDING_STEP = 1
+local ROUNDING_MIN = 0
 
 local function read_config(path, fallback)
     local ok, value = pcall(hl.get_config, path)
@@ -498,6 +498,25 @@ local function update_blur_passes(direction)
     )
 end
 
+local function update_rounding(direction)
+    local current = tonumber(read_config("decoration.rounding", 0)) or 0
+    -- Keep zero as the floor; there is no artificial upper limit.
+    local next_value = math.max(
+        ROUNDING_MIN,
+        math.floor(current + (ROUNDING_STEP * direction) + 0.5)
+    )
+
+    if not apply_runtime_config({
+        decoration = {
+            rounding = next_value,
+        },
+    }, "Window rounding update failed") then
+        return
+    end
+
+    appearance_notify("Window rounding: " .. tostring(next_value) .. "px", "info", 1400)
+end
+
 -- Opacity: Shift is the requested modifier; EQUAL is the physical = key.
 hl.bind(vars.mainMod .. " + SHIFT + EQUAL", function()
     update_opacity(1)
@@ -516,12 +535,30 @@ hl.bind(vars.mainMod .. " + ALT + MINUS", function()
     update_blur_size(-1)
 end, { repeating = true })
 
--- Blur passes: add Ctrl to Super + Alt + EQUAL/MINUS.
+-- Window rounding: Super + Ctrl + Alt + EQUAL/MINUS.
 hl.bind(vars.mainMod .. " + CTRL + ALT + EQUAL", function()
-    update_blur_passes(1)
+    update_rounding(1)
 end, { repeating = true })
 
 hl.bind(vars.mainMod .. " + CTRL + ALT + MINUS", function()
+    update_rounding(-1)
+end, { repeating = true })
+
+-- Blur passes: Super + Alt + Shift + EQUAL/MINUS.
+hl.bind(vars.mainMod .. " + ALT + SHIFT + EQUAL", function()
+    update_blur_passes(1)
+end, { repeating = true })
+
+hl.bind(vars.mainMod .. " + ALT + SHIFT + MINUS", function()
+    update_blur_passes(-1)
+end, { repeating = true })
+
+-- Numpad aliases use the same modifiers.
+hl.bind(vars.mainMod .. " + ALT + SHIFT + KP_ADD", function()
+    update_blur_passes(1)
+end, { repeating = true })
+
+hl.bind(vars.mainMod .. " + ALT + SHIFT + KP_SUBTRACT", function()
     update_blur_passes(-1)
 end, { repeating = true })
 
