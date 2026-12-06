@@ -71,7 +71,7 @@ hl.bind(
 )
 
 hl.bind(
-    vars.mainMod .. " + f",
+    vars.mainMod .. " + E",
     hl.dsp.exec_cmd(vars.editor)
 )
 
