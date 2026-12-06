@@ -1,7 +1,6 @@
 // list of the appps
 vscodium
 strawberry
-celeluid
 mpv
 mpv-mpris 
 godot 
@@ -11,10 +10,8 @@ zen-browser
 hyprland
 noctalia
 bottles
-thunar
-thunar plugins
+luciole
 kde connect
-local send
 uzdoom
 
 
@@ -22,8 +19,6 @@ uzdoom
 equibop
 
 
-// retro games like batocera
-https://github.com/RetroGamerGER/Embercade 
 
 // for ps1 game making 
 https://github.com/psxsplash/splashedit-ng/releases/tag/nightly
