@@ -78,3 +78,12 @@ hl.window_rule({
     max_size = {340, 768},
 })
 
+hl.window_rule({
+    name = "luciole-file-picker",
+    match = {
+        class = "^dev\\.noctalia\\.luciole-chooser$",
+    },
+    float = true,
+    size = { 1300, 820 },
+    center = true,
+})

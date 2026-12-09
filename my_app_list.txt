@@ -5,20 +5,27 @@ mpv
 mpv-mpris 
 godot 
 belender
+throne-qt
 brave-origins
 zen-browser
 hyprland
 noctalia
-bottles
+noctalia gretter
 luciole
+ristretto
 kde connect
-uzdoom
-
+telegram
+ab download manager
 
 // flatpak
 equibop
-
-
+bottles
+uzdoom
+freesm launcher
+yacreader comics
+flatseal
+warehouse
+obs
 
 // for ps1 game making 
 https://github.com/psxsplash/splashedit-ng/releases/tag/nightly

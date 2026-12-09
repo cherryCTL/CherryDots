@@ -1,6 +1,18 @@
 
 local vars = require("hypr_dots.variables")
 
+-- Shared notification helper for all live appearance-adjustment shortcuts.
+-- This was kept in shortcuts_system.lua before the profile switcher was split
+-- into its own module; retain it here so every opacity/gap/blur/rounding bind
+-- can continue to report the updated value.
+local function appearance_notify(message, icon, timeout)
+    hl.notification.create({
+        text = message,
+        timeout = timeout or 1800,
+        icon = icon or "info",
+        font_size = 16,
+    })
+end
 
 
 hl.bind(
@@ -104,6 +116,11 @@ hl.bind(
 )
 
 
+-- Media controls (Super + F-row):
+-- F9  -> play/pause
+-- F10 -> previous track   | Shift+F10 -> seek backward 10 seconds
+-- F11 -> next track       | Shift+F11 -> seek forward 10 seconds
+-- F12 -> stop
 hl.bind(
     vars.mainMod .. " + F9",
     hl.dsp.exec_cmd("playerctl play-pause"),
@@ -112,30 +129,74 @@ hl.bind(
 
 hl.bind(
     vars.mainMod .. " + F10",
-    hl.dsp.exec_cmd("playerctl stop"),
-    { locked = true }
-)
-
-hl.bind(
-    vars.mainMod .. " + F11",
     hl.dsp.exec_cmd("playerctl previous"),
     { locked = true }
 )
 
 hl.bind(
-    vars.mainMod .. " + F12",
+    vars.mainMod .. " + F11",
     hl.dsp.exec_cmd("playerctl next"),
     { locked = true }
 )
 
 hl.bind(
-    vars.mainMod .. " + SHIFT + F12",
-    hl.dsp.exec_cmd("playerctl position 10+"),
+    vars.mainMod .. " + F12",
+    hl.dsp.exec_cmd("playerctl stop"),
+    { locked = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + SHIFT + F10",
+    hl.dsp.exec_cmd("playerctl position 10-"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     vars.mainMod .. " + SHIFT + F11",
+    hl.dsp.exec_cmd("playerctl position 10+"),
+    { locked = true, repeating = true }
+)
+
+-- Fn-layer alternatives. On Lenovo keyboards these physical Fn shortcuts
+-- normally arrive as XF86Audio* keysyms; Super is still required here.
+hl.bind(
+    vars.mainMod .. " + XF86AudioPlay",
+    hl.dsp.exec_cmd("playerctl play-pause"),
+    { locked = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + XF86AudioPause",
+    hl.dsp.exec_cmd("playerctl play-pause"),
+    { locked = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + XF86AudioNext",
+    hl.dsp.exec_cmd("playerctl next"),
+    { locked = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + XF86AudioPrev",
+    hl.dsp.exec_cmd("playerctl previous"),
+    { locked = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + XF86AudioStop",
+    hl.dsp.exec_cmd("playerctl stop"),
+    { locked = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + SHIFT + XF86AudioNext",
+    hl.dsp.exec_cmd("playerctl position 10+"),
+    { locked = true, repeating = true }
+)
+
+hl.bind(
+    vars.mainMod .. " + SHIFT + XF86AudioPrev",
     hl.dsp.exec_cmd("playerctl position 10-"),
     { locked = true, repeating = true }
 )
@@ -182,98 +243,10 @@ hl.bind(
 
 
 
--- ============================================================
--- APPEARANCE + ANIMATION PROFILE SWITCHER
--- Kept in shortcuts_system.lua; all original system shortcuts above remain.
--- ============================================================
-
-local appearance_profiles = require("hypr_dots.appearance")
-local animation_profiles = require("hypr_dots.animations")
-
-if type(appearance_profiles) ~= "table" or type(appearance_profiles.apply) ~= "function" then
-    error("hypr_dots.appearance must return a module table with apply(name)")
-end
-
-if type(animation_profiles) ~= "table" or type(animation_profiles.apply) ~= "function" then
-    error("hypr_dots.animations must return a module table with apply(name)")
-end
-
-local appearance_order = {
-    "normal",
-    "silk",
-    "lumen",
-    "rush",
-    "jiggle",
-    "arctic",
-    "performance",
-}
-
-local current_appearance_index = 1
-
-local function appearance_notify(message, icon, timeout)
-    hl.notification.create({
-        text = message,
-        timeout = timeout or 1800,
-        icon = icon or "info",
-        font_size = 16,
-    })
-end
-
-local function apply_appearance_profile(index, show_notification)
-    local profile_name = appearance_order[index]
-    if not profile_name then
-        return false
-    end
-
-    local app_call_ok, app_ok, app_result = pcall(appearance_profiles.apply, profile_name)
-    if not app_call_ok then
-        appearance_notify("Appearance error: " .. tostring(app_ok), "err", 3500)
-        return false
-    end
-    if not app_ok then
-        appearance_notify("Appearance error: " .. tostring(app_result), "err", 3500)
-        return false
-    end
-
-    local anim_call_ok, anim_ok, anim_result = pcall(animation_profiles.apply, profile_name)
-    if not anim_call_ok then
-        appearance_notify("Animation error: " .. tostring(anim_ok), "err", 3500)
-        return false
-    end
-    if not anim_ok then
-        appearance_notify("Animation error: " .. tostring(anim_result), "err", 3500)
-        return false
-    end
-
-    if show_notification then
-        appearance_notify("Appearance: " .. tostring(app_result or profile_name), "info", 1800)
-    end
-
-    return true
-end
-
-local function cycle_appearance(direction)
-    local next_index = ((current_appearance_index - 1 + direction) % #appearance_order) + 1
-
-    if apply_appearance_profile(next_index, true) then
-        current_appearance_index = next_index
-    end
-end
-
--- Start in Normal when the Hyprland config is loaded.
-if not apply_appearance_profile(current_appearance_index, false) then
-    appearance_notify("Could not initialize the Normal profile", "warn", 3500)
-end
-
--- Next profile: Super + N
-hl.bind(vars.mainMod .. " + N", function()
-    cycle_appearance(1)
-end)
-
--- Previous profile: Super + Shift + N
-hl.bind(vars.mainMod .. " + SHIFT + N", function()
-    cycle_appearance(-1)
-end)
+-- Profile switching is isolated in its own module so profile cycling,
+-- power-profile synchronization, and profile application stay independent
+-- from the live appearance tweak shortcuts below.
+require("hypr_dots.profile_switcher")
 
 -- ============================================================
 -- LIVE APPEARANCE CONTROLS

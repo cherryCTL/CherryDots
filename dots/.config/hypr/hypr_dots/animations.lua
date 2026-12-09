@@ -6,23 +6,14 @@
 
 local M = {}
 
--- ============================================================
--- PER-PROFILE WINDOW OPEN/CLOSE ANIMATION STYLES
--- ============================================================
--- Edit any profile's value independently. These styles are applied to the
--- windows, windowsIn, and windowsOut animation leaves.
--- Supported by current Hyprland: slide [top|bottom|left|right],
--- popin [1-100]%, and gnomed.
-local WINDOW_ANIMATION_STYLES = {
-    default = "slide",       -- fallback for any future profile without an entry
-    normal = "popin 99%",    -- almost no scaling; quick and understated
-    silk = "slide",          -- smooth, clean movement
-    lumen = "slide bottom",        -- distinctive but still polished
-    rush = "gnomed",    -- directional and energetic
-    arctic = "slide right", -- measured downward motion
-    jiggle = "popin 88%",    -- more pronounced scale for the springy profile
-    performance = "popin 99%", -- unused while this profile disables animations
-}
+-- Window open/close style is stored directly inside each profile below.
+-- This keeps a preset self-contained: curve, timing, leaf overrides and
+-- window style can all be edited in one place.
+--
+-- To extend the system at runtime, register a curve with M.register_curve()
+-- and then add a definition with M.register_profile(). New profiles append
+-- to the cycle order automatically. For a profile shared with Win+N and
+-- Win+Alt+N, also define its appearance counterpart in appearance.lua.
 
 local function is_valid_window_animation_style(style)
     if type(style) ~= "string" then
@@ -46,13 +37,6 @@ local function is_valid_window_animation_style(style)
     end
 
     return false
-end
-
-for profile_name, style in pairs(WINDOW_ANIMATION_STYLES) do
-    assert(
-        is_valid_window_animation_style(style),
-        "Invalid window animation style for '" .. profile_name .. "': " .. tostring(style)
-    )
 end
 
 -- ============================================================
@@ -158,10 +142,12 @@ local profiles = {
     -- Performance disables every animation leaf explicitly.
     performance = {
         disabled = true,
+        window_style = "popin 99%",
         settings = {},
     },
 
     normal = {
+        window_style = "popin 99%",
         curve = "sakura_normal",
         kind = "bezier",
         speed = 3.0,
@@ -181,6 +167,7 @@ local profiles = {
     },
 
     silk = {
+        window_style = "slide",
         curve = "sakura_silk",
         kind = "spring",
         workspace_curve = "sakura_silk_workspace",
@@ -201,6 +188,7 @@ local profiles = {
     },
 
     rush = {
+        window_style = "gnomed",
         curve = "sakura_rush",
         kind = "bezier",
         -- Hyprland speed is a duration (deciseconds), so a slightly larger
@@ -222,6 +210,7 @@ local profiles = {
     },
 
     lumen = {
+        window_style = "slide bottom",
         curve = "sakura_lumen",
         kind = "bezier",
         -- A little more time plus a softer curve makes Lumen feel graceful,
@@ -243,6 +232,7 @@ local profiles = {
     },
 
     arctic = {
+        window_style = "slide right",
         curve = "sakura_arctic",
         kind = "spring",
         speed = 4.0,
@@ -262,6 +252,7 @@ local profiles = {
     },
 
     jiggle = {
+        window_style = "popin 88%",
         curve = "sakura_jiggle",
         kind = "spring",
         speed = 3.4,
@@ -280,6 +271,119 @@ local profiles = {
         },
     },
 }
+
+-- Keep the cycle order in one place. New presets added through
+-- M.register_profile() are appended automatically.
+local PROFILE_ORDER = {
+    "normal",
+    "silk",
+    "lumen",
+    "rush",
+    "jiggle",
+    "arctic",
+    "performance",
+}
+
+local function profile_name_exists(name)
+    for _, existing in ipairs(PROFILE_ORDER) do
+        if existing == name then
+            return true
+        end
+    end
+    return false
+end
+
+local function validate_profile(name, profile)
+    if type(name) ~= "string" or name == "" then
+        return false, "Profile name must be a non-empty string"
+    end
+    if type(profile) ~= "table" then
+        return false, "Profile definition must be a table"
+    end
+    if type(profile.settings) ~= "table" then
+        return false, "Profile '" .. name .. "' must define a settings table"
+    end
+    if profile.disabled ~= true then
+        if type(profile.curve) ~= "string" or profile.curve == "" then
+            return false, "Profile '" .. name .. "' must define a curve"
+        end
+        if profile.kind ~= "spring" and profile.kind ~= "bezier" then
+            return false, "Profile '" .. name .. "' kind must be 'spring' or 'bezier'"
+        end
+        if type(profile.speed) ~= "number" or profile.speed <= 0 then
+            return false, "Profile '" .. name .. "' speed must be greater than zero"
+        end
+    end
+    local style = profile.window_style or "slide"
+    if not is_valid_window_animation_style(style) then
+        return false, "Invalid window animation style for '" .. name .. "': " .. tostring(style)
+    end
+    return true
+end
+
+function M.register_profile(name, profile)
+    if type(name) ~= "string" then
+        return false, "Profile name must be a string"
+    end
+    name = string.lower(name)
+
+    local valid, validation_error = validate_profile(name, profile)
+    if not valid then
+        return false, validation_error
+    end
+
+    profiles[name] = profile
+    if not profile_name_exists(name) then
+        table.insert(PROFILE_ORDER, name)
+    end
+    return true
+end
+
+-- Alias makes the intent clearer at call sites that create a new preset.
+M.add_profile = M.register_profile
+
+function M.names()
+    local result = {}
+    for index, name in ipairs(PROFILE_ORDER) do
+        result[index] = name
+    end
+    return result
+end
+
+function M.has(name)
+    return type(name) == "string" and profiles[string.lower(name)] ~= nil
+end
+
+function M.get(name)
+    if type(name) ~= "string" then
+        return nil
+    end
+    return profiles[string.lower(name)]
+end
+
+function M.register_curve(name, definition)
+    if type(name) ~= "string" or name == "" then
+        return false, "Curve name must be a non-empty string"
+    end
+    if type(definition) ~= "table" then
+        return false, "Curve definition must be a table"
+    end
+    local ok, err = pcall(hl.curve, name, definition)
+    if not ok then
+        return false, tostring(err)
+    end
+    return true
+end
+
+-- Validate built-in presets at load time too; this catches mistakes before a
+-- hotkey tries to apply a broken profile.
+for name, profile in pairs(profiles) do
+    local valid, validation_error = validate_profile(name, profile)
+    assert(valid, validation_error)
+    if not profile_name_exists(name) then
+        table.insert(PROFILE_ORDER, name)
+    end
+end
 
 local function apply_leaf(leaf, profile, override, profile_name)
     local settings = override or {}
@@ -314,8 +418,9 @@ local function apply_leaf(leaf, profile, override, profile_name)
     if workspace_leaves[leaf] then
         args.style = workspace_style(profile.workspace_distance or "12%")
     elseif window_leaves[leaf] then
-        -- Resolve the style from this profile's editable entry.
-        local style = WINDOW_ANIMATION_STYLES[profile_name] or WINDOW_ANIMATION_STYLES.default
+        -- Resolve the style from the profile itself; no separate style map
+        -- needs to be updated when a preset is added.
+        local style = profile.window_style or "slide"
         if not is_valid_window_animation_style(style) then
             error("Invalid window animation style for profile '" .. tostring(profile_name) .. "': " .. tostring(style))
         end

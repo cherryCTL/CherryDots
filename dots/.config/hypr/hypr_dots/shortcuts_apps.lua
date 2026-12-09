@@ -141,7 +141,8 @@ hl.bind(
 )
 
 
-hl.bind(
-    vars.mainMod .. " + P",
-    hl.dsp.exec_cmd(vars.power_profile)
-)
+-- Cycle Noctalia's power profile, then synchronize a complete desktop preset:
+-- power-saver -> Performance; balanced/performance -> Normal.
+hl.bind(vars.mainMod .. " + P", function()
+    require("hypr_dots.profile_switcher").cycle_power_profile()
+end)

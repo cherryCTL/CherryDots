@@ -3,7 +3,7 @@ local M = {}
 
 M.mainMod = "SUPER"
 M.secendMod = "ALT"
-auto_lan = "hyprctl switchxkblayout at-translated-set-2-keyboard 0 0 && "
+auto_lan = "hyprctl switchxkblayout all 0 && "
 
 M.terminal = auto_lan .. "kitty"
 M.terminal2 = auto_lan .. ""
@@ -11,9 +11,9 @@ M.fileManager = auto_lan .. "luciole"
 M.fileManager2 = auto_lan ..''
 M.KillFilemanager2 = "killall -9 nautilus && notify-send nautilus 'nautilus stoped'"
 M.menu_luncher = auto_lan .. "noctalia msg panel-open launcher"
-M.browser = auto_lan .. "brave-origin"
+M.browser = auto_lan .. "brave-origin --profile-directory='Default'  --new-window"
 M.browser_private = auto_lan .. "brave-origin --incognito"
-M.browser2 = auto_lan .. "./AppImages/helium.appimage"
+M.browser2 = auto_lan .. "brave-origin --profile-directory='Profile 1'  --new-window"
 M.editor = "kate"
 M.gameEngine = "godot"
 M.SystemMonitor = "missioncenter"
