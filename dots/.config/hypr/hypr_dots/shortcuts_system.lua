@@ -15,31 +15,8 @@ local function appearance_notify(message, icon, timeout)
 end
 
 
-hl.bind(
-    "XF86AudioRaiseVolume",
-    hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
-    { locked = true, repeating = true }
-)
 
-hl.bind(
-    "XF86AudioLowerVolume",
-    hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
-    { locked = true, repeating = true }
-)
-
-hl.bind(
-    "XF86AudioMute",
-    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
-    { locked = true, repeating = true }
-)
-
-hl.bind(
-    "XF86AudioMicMute",
-    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
-    { locked = true, repeating = true }
-)
-
--- Keep the physical function-row hotkeys and Super shortcuts in sync.
+-- Helper for MainMod-based brightness shortcuts.
 local function bind_brightness(key, adjustment)
     hl.bind(
         key,
@@ -48,18 +25,7 @@ local function bind_brightness(key, adjustment)
     )
 end
 
--- Lenovo function-row hotkeys (Fn layer):
--- F5 reports XF86MonBrightnessDown -> lock screen.
--- F6 reports XF86MonBrightnessUp   -> brightness down.
--- F7 reports XF86Display           -> brightness up.
-hl.bind(
-    "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd(vars.lock_screen),
-    { locked = true }
-)
-
-bind_brightness("XF86MonBrightnessUp", "5%-")
-bind_brightness("XF86Display", "5%+")
+-- Function-row controls are available through MainMod + F1..F12 only.
 
 
 hl.bind(
@@ -157,51 +123,19 @@ hl.bind(
     { locked = true, repeating = true }
 )
 
--- Fn-layer alternatives. On Lenovo keyboards these physical Fn shortcuts
--- normally arrive as XF86Audio* keysyms; Super is still required here.
+-- Physical multimedia keys (Fn layer). These intentionally duplicate the
+-- MainMod + F9..F12 controls so the laptop's dedicated media keys keep working.
 hl.bind(
-    vars.mainMod .. " + XF86AudioPlay",
+    "XF86AudioPlay",
     hl.dsp.exec_cmd("playerctl play-pause"),
     { locked = true }
 )
 
 hl.bind(
-    vars.mainMod .. " + XF86AudioPause",
+    "XF86AudioPause",
     hl.dsp.exec_cmd("playerctl play-pause"),
     { locked = true }
 )
-
-hl.bind(
-    vars.mainMod .. " + XF86AudioNext",
-    hl.dsp.exec_cmd("playerctl next"),
-    { locked = true }
-)
-
-hl.bind(
-    vars.mainMod .. " + XF86AudioPrev",
-    hl.dsp.exec_cmd("playerctl previous"),
-    { locked = true }
-)
-
-hl.bind(
-    vars.mainMod .. " + XF86AudioStop",
-    hl.dsp.exec_cmd("playerctl stop"),
-    { locked = true }
-)
-
-hl.bind(
-    vars.mainMod .. " + SHIFT + XF86AudioNext",
-    hl.dsp.exec_cmd("playerctl position 10+"),
-    { locked = true, repeating = true }
-)
-
-hl.bind(
-    vars.mainMod .. " + SHIFT + XF86AudioPrev",
-    hl.dsp.exec_cmd("playerctl position 10-"),
-    { locked = true, repeating = true }
-)
-
-
 
 hl.bind(
     "XF86AudioNext",
@@ -216,6 +150,13 @@ hl.bind(
 )
 
 hl.bind(
+    "XF86AudioStop",
+    hl.dsp.exec_cmd("playerctl stop"),
+    { locked = true }
+)
+
+-- Fn + Shift + Next/Previous seek forward/backward by 10 seconds.
+hl.bind(
     "SHIFT + XF86AudioNext",
     hl.dsp.exec_cmd("playerctl position 10+"),
     { locked = true, repeating = true }
@@ -226,21 +167,6 @@ hl.bind(
     hl.dsp.exec_cmd("playerctl position 10-"),
     { locked = true, repeating = true }
 )
-
-hl.bind(
-    "XF86AudioPause",
-    hl.dsp.exec_cmd("playerctl play-pause"),
-    { locked = true }
-)
-
-hl.bind(
-    "XF86AudioPlay",
-    hl.dsp.exec_cmd("playerctl play-pause"),
-    { locked = true }
-)
-
-
-
 
 
 -- Profile switching is isolated in its own module so profile cycling,

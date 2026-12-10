@@ -2,7 +2,7 @@ local vars = require("hypr_dots.variables")
 
 
 
--- Noctalia launcher is available from Super+F8 and the Fn+F8 wireless hotkey.
+-- Noctalia launcher is available from the configurable main modifier + F8.
 local noctalia_action = hl.dsp.exec_cmd("noctalia")
 
 hl.bind(
@@ -10,8 +10,6 @@ hl.bind(
     noctalia_action
 )
 
-hl.bind("XF86WLAN", hl.dsp.exec_cmd("noctalia"), { locked = true })
-hl.bind("XF86RFKill", hl.dsp.exec_cmd("noctalia"), { locked = true })
 
 hl.bind(
     "Insert",

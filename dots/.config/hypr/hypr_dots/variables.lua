@@ -33,35 +33,110 @@ M.colorpicker = auto_lan .. "hyprpicker -a -f hex"
 
 
 M.SystemUpdate = auto_lan .. [[kitty --title "System Update" bash -c '
-run_step() {
-    label="$1"
-    shift
-    "$@"
-    status=$?
+#!/usr/bin/env bash
+set -u
 
-    if [ "$status" -ne 0 ]; then
-        notify-send -u critical "System Update" "خطا در مرحله: $label (کد $status)"
-        exit "$status"
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send "$@" || true
     fi
 }
 
-if ! sudo -v; then
-    notify-send -u critical "System Update" "احراز هویت ناموفق بود"
+has_command() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+ask_update() {
+    local manager="$1"
+    local answer=""
+
+    while true; do
+        if IFS= read -r -t 20 -p "Update ${manager}? [Y/n] (default: y; timeout: 20 seconds): " answer; then
+            case "${answer,,}" in
+                ""|y|yes)
+                    printf "Yes. Updating %s.\n" "$manager"
+                    return 0
+                    ;;
+                n|no)
+                    printf "%s skipped.\n" "$manager"
+                    return 1
+                    ;;
+                *)
+                    printf "Please enter only y or n.\n"
+                    ;;
+            esac
+        else
+            printf "\nTimed out after 20 seconds. Defaulting to y for %s.\n" "$manager"
+            return 0
+        fi
+    done
+}
+
+run_update() {
+    local manager="$1"
+    shift
+
+    if ask_update "$manager"; then
+        printf "\n===== Updating %s =====\n" "$manager"
+        "$@"
+        local status=$?
+        if [ "$status" -ne 0 ]; then
+            notify -u critical "System Update" "${manager} update failed (exit ${status}). Remaining updates were stopped."
+            printf "\n%s update failed (exit %s); stopping to avoid continuing after an update error.\n" "$manager" "$status"
+            return "$status"
+        fi
+        printf "===== %s update completed =====\n" "$manager"
+    fi
+    return 0
+}
+
+printf "Checking available package managers...\n"
+if has_command pacman; then
+    pacman_available=1
+    printf "[available] pacman\n"
+else
+    pacman_available=0
+    printf "[not installed] pacman — skipping\n"
+fi
+
+if has_command yay; then
+    yay_available=1
+    printf "[available] yay\n"
+else
+    yay_available=0
+    printf "[not installed] yay — skipping\n"
+fi
+
+if has_command flatpak; then
+    flatpak_available=1
+    printf "[available] flatpak\n"
+else
+    flatpak_available=0
+    printf "[not installed] flatpak — skipping\n"
+fi
+
+if [ "$pacman_available" -eq 0 ] && [ "$yay_available" -eq 0 ] && [ "$flatpak_available" -eq 0 ]; then
+    notify -u critical "System Update" "None of pacman, yay, or flatpak is installed."
+    printf "No supported package manager was found.\n"
     exit 1
 fi
 
-run_step "pacman" sudo pacman -Syu
-run_step "yay" yay -Syu
-run_step "flatpak" flatpak update -y
-run_step "hyprpm" hyprpm update
+if [ "$pacman_available" -eq 1 ]; then
+    run_update pacman sudo pacman -Syu || exit $?
+fi
 
-echo
-echo "همه آپدیت‌ها با موفقیت تموم شد!"
-notify-send "System Update" "تمام آپدیت‌ها با موفقیت انجام شدند."
+if [ "$yay_available" -eq 1 ]; then
+    run_update yay yay -Syu || exit $?
+fi
+
+if [ "$flatpak_available" -eq 1 ]; then
+    run_update flatpak flatpak update -y || exit $?
+fi
+
+printf "\nSelected update operations completed.\n"
+notify "System Update" "Selected pacman, yay, and flatpak update operations completed."
 sleep 2
 ' ]]
-
-
 
 
 return M

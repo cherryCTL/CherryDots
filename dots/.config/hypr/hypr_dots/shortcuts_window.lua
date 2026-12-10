@@ -46,7 +46,7 @@ hl.bind(
     })
 )
 
-hl.bind("SUPER + z", function()
+hl.bind(vars.mainMod .. " + z", function()
     local w = hl.get_active_window()
     if w == nil then return end
     local was_floating = w.floating

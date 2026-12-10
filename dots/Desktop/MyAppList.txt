@@ -1,0 +1,108 @@
+// APPLICATION LIST
+
+// DESKTOP & WINDOW MANAGEMENT
+Hyprland
+  Polkit:
+    polkit
+    hyprpolkitagent
+  Color Picker:
+    hyprpicker
+  Hyprland CLI:
+    hyprctl
+
+Noctalia
+  Greeter:
+    Noctalia Greeter
+  Extensions:
+
+// TERMINAL
+Kitty
+
+// FILE MANAGEMENT
+Luciole
+
+// WEB BROWSERS
+Brave Origins
+
+// CODE & DEVELOPMENT
+Code Editors:
+  Kate
+Game Engine:
+  Godot
+3D Modeling:
+  Blender
+
+// MEDIA
+Music Player:
+  Strawberry
+Media Player:
+  mpv
+    MPRIS integration:
+      mpv-mpris
+Image Viewer:
+  Ristretto
+
+// COMMUNICATION & DEVICE INTEGRATION
+Chat / Messaging:
+  Telegram ~ Equibop [Flatpak]
+Device Integration:
+  KDE Connect
+
+// DOWNLOAD MANAGEMENT
+AB Download Manager
+
+// NETWORK
+Proxy Client:
+  Throne-Qt
+
+// GAMING
+Minecraft Launcher:
+  FreeSM Launcher [Flatpak]
+Doom Source Port:
+  UZDoom [Flatpak]
+Windows Application Compatibility:
+  Bottles [Flatpak]
+
+// CREATION & RECORDING
+Screen Recording & Streaming:
+  OBS [Flatpak]
+
+// FLATPAK MANAGEMENT
+Flatpak Permissions:
+  Flatseal [Flatpak]
+Flatpak Manager:
+  Warehouse [Flatpak]
+
+// SYSTEM MONITORING
+Mission Center
+
+// HYPRLAND CONFIGURATION DEPENDENCIES
+Package Managers:
+  pacman
+  yay
+  flatpak
+Media Controls:
+  playerctl
+Audio Control:
+  wpctl
+    WirePlumber
+Display Brightness:
+  brightnessctl
+Power Profiles:
+  powerprofilesctl
+Notifications:
+  notify-send
+Process Management:
+  killall
+  hyprshutdown [optional]
+System Services:
+  systemctl
+Shell / Script Runtime:
+  Bash
+  sleep
+  timeout
+Privilege Escalation:
+  sudo
+
+// PS1 GAME DEVELOPMENT
+https://github.com/psxsplash/splashedit-ng/releases/tag/nightly
