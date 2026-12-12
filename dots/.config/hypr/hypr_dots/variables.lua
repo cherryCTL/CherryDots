@@ -51,7 +51,7 @@ ask_update() {
     local answer=""
 
     while true; do
-        if IFS= read -r -t 20 -p "Update ${manager}? [Y/n] (default: y; timeout: 20 seconds): " answer; then
+        if IFS= read -r -t 20 -p "Update ${manager}? [Y/n] : " answer; then
             case "${answer,,}" in
                 ""|y|yes)
                     printf "Yes. Updating %s.\n" "$manager"

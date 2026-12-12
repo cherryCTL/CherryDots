@@ -1,7 +1,5 @@
 local M = require("hypr_dots.variables")
 
-local binds = {}
-
 -- ╭──────────────────────────────────────────────────────────────────────╮
 -- │ BROWSER SHORTCUT MAP                                                  │
 -- │ Edit keys and target actions here. Implementation helpers are below.  │
@@ -128,43 +126,37 @@ local function create_browser_bind(shortcut)
         modifiers = modifiers .. " + " .. shortcut.extra_mods
     end
 
-    local handle = hl.bind(
+    -- Keep the binding registered at all times. Checking the focused window
+    -- inside the callback avoids focus-event races caused by enabling and
+    -- disabling bindings while switching between Brave and other apps.
+    hl.bind(
         modifiers .. " + " .. shortcut.key,
         function()
-            if not matches_browser(hl.get_active_window()) then
-                return
+            local active_window = hl.get_active_window()
+            if not matches_browser(active_window) then
+                -- With auto_consuming, this returns the original keypress to
+                -- the focused app instead of stealing Alt+R from other apps.
+                return { ok = false }
             end
 
-            hl.dispatch(hl.dsp.send_shortcut({
+            -- Hyprland's send_shortcut dispatcher expects a window selector
+            -- string, not the Lua window object returned by get_active_window().
+            -- Resolve the currently focused window when the synthetic shortcut
+            -- is dispatched.
+            return hl.dispatch(hl.dsp.send_shortcut({
                 mods = shortcut.target_mods or "",
                 key = shortcut.target_key,
                 window = "activewindow",
             }))
-        end
+        end,
+        { auto_consuming = true }
     )
-
-    handle:set_enabled(false)
-    binds[#binds + 1] = handle
-end
-
-local function update_binds()
-    local enabled = matches_browser(hl.get_active_window())
-
-    for _, bind in ipairs(binds) do
-        bind:set_enabled(enabled)
-    end
 end
 
 local function setup_browser_shortcuts()
     for _, shortcut in ipairs(BROWSER_SHORTCUTS) do
         create_browser_bind(shortcut)
     end
-
-    -- Hyprland emits window.active when focus changes and window.class when
-    -- an existing window's class changes. Re-evaluate the active window for both.
-    hl.on("window.active", update_binds)
-    hl.on("window.class", update_binds)
-    update_binds()
 end
 
 setup_browser_shortcuts()

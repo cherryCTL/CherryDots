@@ -5,20 +5,141 @@ local vars = require("hypr_dots.variables")
 -- │ WINDOW MANAGEMENT                                                    │
 -- ╰──────────────────────────────────────────────────────────────────────╯
 
-hl.bind(vars.mainMod .. " + x", hl.dsp.window.pseudo())
-hl.bind(vars.mainMod .. " + C", hl.dsp.layout("togglesplit"))
--- Column resizing is a Scrolling-layout dispatcher. Keep the original
--- action unchanged, but only dispatch it when Scrolling is active so that
--- pressing Super+B in Dwindle does not send an unsupported layout command.
-hl.bind(vars.mainMod .. " + B", function()
-    local ok, current_layout = pcall(hl.get_config, "general.layout")
-    if not ok or current_layout ~= "scrolling" then
+-- MainMod + X toggles the running Noctalia bar instances.
+local function toggle_noctalia_bar()
+    hl.exec_cmd("noctalia msg bar-toggle")
+end
+
+hl.bind(vars.mainMod .. " + X", toggle_noctalia_bar)
+
+-- Layout Command Hub ---------------------------------------------------------
+-- MainMod + C and its modifier variants dispatch actions for the active
+-- workspace's tiled layout. Unsupported combinations intentionally do nothing.
+local function layout_message(message)
+    return function()
+        hl.dispatch(hl.dsp.layout(message))
+    end
+end
+
+local function pseudo_current_window()
+    hl.dispatch(hl.dsp.window.pseudo())
+end
+
+local layout_hub_actions = {
+    dwindle = {
+        main = layout_message("togglesplit"),
+        shift = pseudo_current_window,
+        ctrl = layout_message("swapsplit"),
+        alt = layout_message("rotatesplit"),
+    },
+    scrolling = {
+        main = layout_message("colresize +conf"),
+        shift = layout_message("colresize -conf"),
+        ctrl = layout_message("promote"),
+        alt = layout_message("expel"),
+        ctrl_shift = layout_message("center"),
+    },
+    master = {
+        -- The former Alt action is promoted to the primary Master shortcut.
+        main = layout_message("swapwithmaster master"),
+        ctrl = layout_message("addmaster"),
+        ctrl_shift = layout_message("focusmaster"),
+        -- Preserve the former Main/Shift navigation under less-used chords.
+        ctrl_alt = layout_message("cyclenext"),
+        ctrl_shift_alt = layout_message("cycleprev"),
+    },
+    monocle = {
+        main = layout_message("cyclenext"),
+        shift = layout_message("cycleprev"),
+    },
+}
+
+local function get_active_tiled_layout()
+    local workspace
+    local ok, special_workspace = pcall(hl.get_active_special_workspace)
+    if ok and special_workspace then
+        workspace = special_workspace
+    else
+        ok, workspace = pcall(hl.get_active_workspace)
+        if not ok then
+            return nil
+        end
+    end
+
+    return workspace and workspace.tiled_layout or nil
+end
+
+local function run_layout_hub_action(action_name)
+    local active_layout = get_active_tiled_layout()
+    local actions = active_layout and layout_hub_actions[active_layout]
+    local action = actions and actions[action_name]
+
+    if type(action) ~= "function" then
         return
     end
 
-    hl.dispatch(hl.dsp.layout("colresize +conf"))
+    -- Keep unsupported or transient layout errors silent, like the previous
+    -- Dwindle-only Win+C guard.
+    pcall(action)
+end
+
+local function bind_layout_hub(modifier, action_name)
+    local chord = vars.mainMod
+    if modifier ~= "" then
+        chord = chord .. " + " .. modifier
+    end
+
+    hl.bind(chord .. " + C", function()
+        run_layout_hub_action(action_name)
+    end)
+end
+
+bind_layout_hub("", "main")
+bind_layout_hub("SHIFT", "shift")
+bind_layout_hub("CTRL", "ctrl")
+bind_layout_hub("ALT", "alt")
+bind_layout_hub("CTRL + SHIFT", "ctrl_shift")
+bind_layout_hub("CTRL + ALT", "ctrl_alt")
+bind_layout_hub("CTRL + SHIFT + ALT", "ctrl_shift_alt")
+
+-- Layout switching remains independent from the per-layout command hub.
+-- Notify only after a successful change, showing both the previous and new layout.
+local layout_labels = {
+    dwindle = "Dwindle",
+    scrolling = "Scrolling",
+    master = "Master",
+    monocle = "Monocle",
+}
+
+local function notify_layout_change(layout_name)
+    local label = layout_labels[layout_name]
+    if not label then
+        return
+    end
+
+    pcall(function()
+        hl.notification.create({
+            text = label,
+            timeout = 1800,
+        })
+    end)
+end
+
+local function switch_layout(direction)
+    local success, _, next_layout = change_layouts(direction)
+    if success then
+        notify_layout_change(next_layout)
+    end
+end
+
+hl.bind(vars.mainMod .. " + V", function()
+    switch_layout(1)
 end)
-hl.bind(vars.mainMod .. " + V", change_layouts)
+
+hl.bind(vars.mainMod .. " + SHIFT + V", function()
+    switch_layout(-1)
+end)
+
 hl.bind(vars.mainMod .. " + Q", hl.dsp.window.close())
 
 hl.bind(
@@ -39,12 +160,44 @@ hl.bind(
     { locked = false }
 )
 
-hl.bind(
-    vars.mainMod .. " + SHIFT + Z",
-    hl.dsp.window.float({
-        action = "toggle",
-    })
-)
+-- Toggle the active workspace as a group:
+-- all tiled -> all floating; any floating -> all tiled.
+local function toggle_workspace_floating()
+    local workspace = hl.get_active_special_workspace() or hl.get_active_workspace()
+    if not workspace then
+        return
+    end
+
+    local windows = hl.get_workspace_windows(workspace)
+    if type(windows) ~= "table" or next(windows) == nil then
+        return
+    end
+
+    local floating_windows = {}
+    local tiled_windows = {}
+
+    for _, window in pairs(windows) do
+        if window.floating then
+            floating_windows[#floating_windows + 1] = window
+        else
+            tiled_windows[#tiled_windows + 1] = window
+        end
+    end
+
+    -- Use explicit set/unset actions. Never toggle windows individually:
+    -- a mixed workspace always ends with every window tiled.
+    local target_windows = #floating_windows > 0 and floating_windows or tiled_windows
+    local action = #floating_windows > 0 and "unset" or "set"
+
+    for _, window in ipairs(target_windows) do
+        hl.dispatch(hl.dsp.window.float({
+            action = action,
+            window = window,
+        }))
+    end
+end
+
+hl.bind(vars.mainMod .. " + SHIFT + Z", toggle_workspace_floating)
 
 hl.bind(vars.mainMod .. " + z", function()
     local w = hl.get_active_window()

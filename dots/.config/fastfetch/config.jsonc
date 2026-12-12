@@ -1,103 +1,134 @@
 {
-  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
-  "display": {
-    "key": {
-      "width": 10
-    },
-    "separator": "",
-    "color": {
-      "keys": "#a4c9f9",
-      "title": "#bac8dc"
-    },
-    "percent": {
-      "color": {
-        "green": "#e6b7ec",
-        "yellow": "#a4c9f9",
-        "red": "#ffb4ab"
-      }
-    }
-  },
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/2.72.0/doc/json_schema.json",
   "logo": {
-    "type": "auto",
-    "source": "~/.config/fastfetch/logo.txt",
+    "type": "file",
+    "source": "$HOME/.config/fastfetch/logo.txt",
     "color": {
-      "1": "#63c9f9",
-      "2": "#63c8dc",
-      "3": "#c1d7ff",
-      "4": "#bedcff",
-      "5": "#bde0fe"
+      "1": "bright_magenta"
     },
     "padding": {
-      "top": 1,
-      "left": 1
-    }
+      "left": 3,
+      "right": 1,
+      "top":1
+    },
+    "position": "left"
+  },
+  "display": {
+    "pipe": false,
+    "separator": " ",
+    "key": {
+      "width": 15
+    },
+    "color": {
+      "keys": "bright_magenta",
+      "title": "bright_magenta",
+      "output": "default",
+      "separator": "bright_black"
+    },
+    "bar": {
+      "char": {
+        "elapsed": "=",
+        "total": "-"
+      },
+      "width": 13
+    },
+    "percent": {
+      "type": 2,
+      "green": 65,
+      "yellow": 80
+    },
+    "brightColor": false,
+    "showErrors": false,
+    "disableLinewrap": true
   },
   "modules": [
     "break",
     {
       "type": "command",
-      "key": "󰀄 USER",
-      "keyColor": "#ccccff",
-      "text": "echo $USER@$(hostnamectl hostname)"
+      "key": "{#bright_black}╭─ {#bright_magenta}󰀄 name {#keys}",
+      "text": "printf \"%s@%s\" \"$USER\" \"$(uname -n)\""
     },
     {
       "type": "os",
-      "key": "󰣇 OS",
-      "keyColor": "#c9cfff",
-      "format": "{name} {version-id}"
+      "key": "{#bright_black}├─ {#bright_magenta}{icon} os {#keys}"
     },
     {
-      "type": "command",
-      "key": "󰌽 KER",
-      "keyColor": "#c6d2ff",
-      "text": "echo $(uname -r | cut -d- -f1) $(uname -m)"
+      "type": "kernel",
+      "key": "{#bright_black}├─ {#bright_yellow}{icon} kernel {#keys}"
+    },
+    {
+      "type": "bootmgr",
+      "key": "{#bright_black}├─ {#bright_cyan}{icon} boot {#keys}"
     },
     {
       "type": "packages",
-      "key": "󰏗 PKG",
-      "keyColor": "#c4d4ff",
-      "format": "{all}"
+      "key": "{#bright_black}╰─ {#bright_magenta}{icon} packages {#keys}",
+      "format": "{appimage} (appimage), {flatpak-all} (flatpak), {pacman} (pacman)"
+    },
+    "break",
+    {
+      "type": "lm",
+      "key": "{#bright_black}╭─ {#magenta}{icon} lm {#keys}"
     },
     {
-      "type": "terminal",
-      "key": "󰆍 TERM",
-      "keyColor": "#c1d7ff",
-      "format": "{pretty-name}"
-    },
-    {
-      "type": "shell",
-      "key": "󰞷 SH",
-      "keyColor": "#c0d9ff",
-      "format": "{pretty-name}"
-    },
-    {
-      "type": "uptime",
-      "keyColor": "#bedcff",
-      "key": "󰥔 UP"
+      "type": "wm",
+      "key": "{#bright_black}├─ {#bright_cyan}{icon} wm {#keys}"
     },
     {
       "type": "command",
-      "key": "󰔟 INST",
-      "keyColor": "#bedcff",
-      "text": "echo \"$(date -d @$(stat -c %W /) +'%Y-%m-%d') • $(( ($(date +%s)-$(stat -c %W /))/86400 )) days\""
+      "key": "{#bright_black}├─ {#bright_yellow}󰍹 de {#keys}",
+      "text": "pgrep -f noctalia >/dev/null || { echo \"$XDG_CURRENT_DESKTOP\"; exit; }\nv=$(readlink -f \"$(command -v noctalia)\" | sed -n 's|.*noctalia-\\([0-9][^/]*\\)/.*|\\1|p')\necho \"noctalia $v\""
+    },
+    {
+      "type": "shell",
+      "key": "{#bright_black}├─ {#bright_yellow}{icon} shell {#keys}"
+    },
+    {
+      "type": "terminal",
+      "key": "{#bright_black}╰─ {#bright_magenta}{icon} term {#keys}"
+    },
+    "break",
+    {
+      "type": "host",
+      "key": "{#bright_black}╭─ {#bright_cyan}󰌢 host {#keys}"
+    },
+    {
+      "type": "chassis",
+      "key": "{#bright_black}├─ {#bright_cyan}{icon} chassis {#keys}"
+    },
+    {
+      "type": "command",
+      "key": "{#bright_black}├─ {#magenta}󰍛 cpu {#keys}",
+      "text": "cpuinfo=\"${CPUINFO_PATH:-/proc/cpuinfo}\"\ncpu_root=\"${CPU_SYSFS_PATH:-/sys/devices/system/cpu}\"\ncpufreq_root=\"${CPUFREQ_SYSFS_PATH:-$cpu_root/cpufreq}\"\n\nmodel=$(awk -F ': *' '/^model name[[:space:]]*:/ { print $2; exit }' \"$cpuinfo\")\nmodel=$(printf '%s\\n' \"$model\" | sed -E \\\n    -e 's/^[0-9]+(st|nd|rd|th) Gen Intel\\(R\\) Core\\(TM\\) //' \\\n    -e 's/^Intel\\(R\\) Core\\(TM\\) //')\n\ncore_types=$(\n    for file in \"$cpu_root\"/cpu[0-9]*/topology/core_type; do\n        [ -r \"$file\" ] || continue\n        cat \"$file\"\n    done | sort -rn | uniq -c | awk '\n        { if (NR > 1) printf \"+\"; printf \"%d\", $1 }\n    '\n)\n\nif [ -z \"$core_types\" ]; then\n    core_types=$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf 'unknown')\nfi\n\nmax_khz=$(\n    for file in \"$cpufreq_root\"/policy*/cpuinfo_max_freq; do\n        [ -r \"$file\" ] || continue\n        cat \"$file\"\n    done | sort -nr | head -n 1\n)\n\nif [ -n \"$max_khz\" ]; then\n    frequency=$(awk -v khz=\"$max_khz\" 'BEGIN { printf \"%.2f GHz\", khz / 1000000 }')\nelse\n    frequency=$(awk -F ': *' '\n        /^cpu MHz[[:space:]]*:/ { if ($2 > max) max = $2 }\n        END { if (max > 0) printf \"%.2f GHz\", max / 1000 }\n    ' \"$cpuinfo\")\nfi\n\n[ -n \"$model\" ] || model=\"Unknown CPU\"\nprintf '%s (%s)' \"$model\" \"$core_types\"\n[ -n \"$frequency\" ] && printf ' @ %s' \"$frequency\"\n"
     },
     {
       "type": "memory",
-      "key": "󰍛 RAM",
-      "keyColor": "#bddeff",
-      "format": "{used} / {total} ({percentage})"
+      "key": "{#bright_black}├─ {#bright_cyan}󰘚 memory {#keys}"
+    },
+    {
+      "type": "swap",
+      "key": "{#bright_black}├─ {#bright_yellow}󰓡 swap {#keys}"
     },
     {
       "type": "disk",
-      "folders": "/",
-      "key": "󰋊 SSD",
-      "keyColor": "#bde0fe",
-      "format": "{size-used} / {size-total} ({size-percentage})"
+      "key": "{#bright_black}├─ {#magenta}󰉉 disk {#keys}",
+      "folders": [
+        "/"
+      ]
     },
     {
-      "type": "custom",
-      "format": "\u001b[90m \u001b[91m \u001b[92m \u001b[93m \u001b[94m \u001b[95m \u001b[96m \u001b[97m"
+      "type": "uptime",
+      "key": "{#bright_black}├─ {#magenta}{icon} uptime {#keys}"
     },
-    "break"
+    {
+      "type": "command",
+      "key": "{#bright_black}╰─ {#bright_cyan}󰅐 age {#keys}",
+      "text": "birth_install=$(stat -c %W /)\ncurrent=$(date +%s)\ntime_progression=$((current - birth_install))\ndays_difference=$((time_progression / 86400))\necho \"$days_difference days\""
+    },
+    {
+      "type": "colors",
+      "paddingLeft": 1,
+      "symbol": "star"
+    }
   ]
 }
