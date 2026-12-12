@@ -173,6 +173,7 @@ hl.bind(
 -- power-profile synchronization, and profile application stay independent
 -- from the live appearance tweak shortcuts below.
 require("hypr_dots.profile_switcher")
+require("hypr_dots.custom_appearance")
 
 -- ============================================================
 -- LIVE APPEARANCE CONTROLS

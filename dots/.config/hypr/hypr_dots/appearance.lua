@@ -430,29 +430,38 @@ for _, profile in ipairs(appearances) do
     end
 end
 
-function M.apply(name)
+function M.get_config(name)
     if type(name) ~= "string" then
-        return false, "Appearance name must be a string"
+        return nil, "Appearance name must be a string"
     end
 
     local profile = profiles_by_name[string.lower(name)]
     if not profile then
-        return false, "Unknown appearance: " .. name
+        return nil, "Unknown appearance: " .. name
     end
 
-    -- Build a fresh, complete config for every application. The defaults
-    -- explicitly reset any runtime overrides omitted by a given profile.
+    -- Build a fresh, complete config without applying it. Snapshot fallback
+    -- creation can therefore obtain the Normal preset without changing the
+    -- user's currently active appearance.
     local config = deep_merge(deep_copy(appearance_defaults), profile.config)
 
     -- Global policy: window shadows stay disabled for every appearance.
     config.decoration.shadow = { enabled = false }
+    return config, profile.label or profile.name
+end
+
+function M.apply(name)
+    local config, label_or_error = M.get_config(name)
+    if not config then
+        return false, label_or_error
+    end
 
     local ok, err = pcall(hl.config, config)
     if not ok then
         return false, tostring(err)
     end
 
-    return true, profile.label or profile.name
+    return true, label_or_error
 end
 
 function M.names()

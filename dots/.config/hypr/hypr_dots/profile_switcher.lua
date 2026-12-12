@@ -15,16 +15,43 @@ if type(animation_profiles) ~= "table" or type(animation_profiles.apply) ~= "fun
     error("hypr_dots.animations must return a module table with apply(name)")
 end
 
--- Animation module owns the canonical cycle order. Reading it dynamically
--- means newly registered presets become available without editing this file;
--- define the matching appearance preset in appearance.lua for full switching.
--- The active animation profile is the anchor for the unified Win+N cycle:
--- appearance-only changes must not move that anchor.
-local function get_profile_order()
+-- The animation module owns the built-in profile order. Keep reading it
+-- dynamically so profiles registered later are still available.
+local function get_builtin_profile_order()
     local order = animation_profiles.names()
     if type(order) ~= "table" or #order == 0 then
         error("hypr_dots.animations.names() must return the profile order")
     end
+    return order
+end
+
+-- Custom is a virtual unified preset, not a built-in animation profile.
+-- It appears in Win+N only while a valid snapshot exists on disk. Keep this
+-- cached in memory so normal profile cycling does not perform file I/O.
+local custom_available = false
+
+local function get_profile_order()
+    local builtin_order = get_builtin_profile_order()
+    local order = {}
+
+    -- Work on a copy: never mutate the animation module's canonical order.
+    for index, name in ipairs(builtin_order) do
+        order[index] = name
+    end
+
+    if custom_available then
+        local performance_index
+        for index, name in ipairs(order) do
+            if string.lower(name) == "performance" then
+                performance_index = index
+                break
+            end
+        end
+
+        -- Custom follows Performance; if no Performance profile exists, append.
+        table.insert(order, performance_index and (performance_index + 1) or (#order + 1), "custom")
+    end
+
     return order
 end
 
@@ -38,6 +65,43 @@ local current_profile_index = 1
 local current_appearance_index = 1
 local current_animation_index = 1
 
+-- Toggle the virtual Custom entry after the snapshot module has checked the
+-- file. Preserve the selected built-in profile when the list is rebuilt.
+function M.set_custom_available(available)
+    available = available == true
+    if custom_available == available then
+        return false
+    end
+
+    local previous_order = get_profile_order()
+    local previous_name = previous_order[current_profile_index]
+
+    custom_available = available
+    local next_order = get_profile_order()
+    local target_name = previous_name
+
+    -- If the selected Custom entry is removed, anchor the cursor to
+    -- Performance (the item immediately before Custom in the enabled list).
+    if not available and target_name == "custom" then
+        target_name = "performance"
+    end
+
+    local next_index
+    for index, name in ipairs(next_order) do
+        if name == target_name then
+            next_index = index
+            break
+        end
+    end
+
+    current_profile_index = next_index or 1
+    return true
+end
+
+function M.is_custom_available()
+    return custom_available
+end
+
 local function notify(message, icon, timeout)
     hl.notification.create({
         text = message,
@@ -49,6 +113,15 @@ end
 
 local function profile_index(name)
     for index, profile_name in ipairs(get_profile_order()) do
+        if profile_name == name then
+            return index
+        end
+    end
+    return nil
+end
+
+local function builtin_profile_index(name)
+    for index, profile_name in ipairs(get_builtin_profile_order()) do
         if profile_name == name then
             return index
         end
@@ -70,8 +143,39 @@ local function apply_one(module, name, label)
 end
 
 local function apply_profile(index, mode, show_notification)
-    local name = get_profile_order()[index]
+    local order = mode == "all" and get_profile_order() or get_builtin_profile_order()
+    local name = order[index]
     if not name then
+        return false
+    end
+
+    -- Custom is a virtual unified preset. Load its module only when selected;
+    -- this avoids a module-load cycle because custom_appearance itself uses
+    -- this switcher to synchronize the stored profile cursors.
+    if mode == "all" and name == "custom" then
+        local loaded, custom_appearance = pcall(require, "hypr_dots.custom_appearance")
+        if not loaded then
+            notify("Custom preset error: " .. tostring(custom_appearance), "err", 3500)
+            return false
+        end
+
+        local call_ok, applied = pcall(custom_appearance.apply)
+        if not call_ok then
+            notify("Custom preset error: " .. tostring(applied), "err", 3500)
+            return false
+        end
+        if not applied then
+            return false
+        end
+
+        -- Applying the snapshot synchronizes its stored underlying profiles.
+        -- The unified cycle itself should remain on the virtual Custom entry.
+        current_profile_index = index
+        return true
+    end
+
+    local builtin_index = builtin_profile_index(name)
+    if not builtin_index then
         return false
     end
 
@@ -80,7 +184,7 @@ local function apply_profile(index, mode, show_notification)
         if not ok then
             return false
         end
-        current_appearance_index = index
+        current_appearance_index = builtin_index
     end
 
     if mode == "animation" or mode == "all" then
@@ -88,7 +192,7 @@ local function apply_profile(index, mode, show_notification)
         if not ok then
             return false
         end
-        current_animation_index = index
+        current_animation_index = builtin_index
     end
 
     -- Only a complete preset application changes the main/global cursor.
@@ -107,7 +211,9 @@ local function apply_profile(index, mode, show_notification)
 end
 
 local function cycle_profile(direction, mode)
-    local order = get_profile_order()
+    -- Only the unified cycle contains the virtual Custom entry. Partial
+    -- animation/appearance cycles continue to use built-in profiles only.
+    local order = mode == "all" and get_profile_order() or get_builtin_profile_order()
     local current_index
 
     if mode == "all" then
@@ -118,6 +224,13 @@ local function cycle_profile(direction, mode)
         current_index = current_appearance_index
     else
         current_index = current_animation_index
+    end
+
+    if #order == 0 then
+        return
+    end
+    if type(current_index) ~= "number" or current_index < 1 or current_index > #order then
+        current_index = 1
     end
 
     local next_index = ((current_index - 1 + direction) % #order) + 1
@@ -248,19 +361,72 @@ end
 
 function M.current_profile()
     -- The main/global cursor is controlled by full profile changes only.
-    return get_profile_order()[current_profile_index]
+    local order = get_profile_order()
+    return order[current_profile_index] or order[1]
 end
 
 function M.current_appearance_profile()
-    return get_profile_order()[current_appearance_index]
+    return get_builtin_profile_order()[current_appearance_index]
 end
 
 function M.current_animation_profile()
-    return get_profile_order()[current_animation_index]
+    return get_builtin_profile_order()[current_animation_index]
 end
 
 function M.names()
-    return get_profile_order()
+    local order = get_profile_order()
+    local copy = {}
+    for index, name in ipairs(order) do
+        copy[index] = name
+    end
+    return copy
+end
+
+-- A custom snapshot can combine a manually adjusted appearance with an
+-- animation profile different from the unified profile. Restore all three
+-- cursors independently so the existing profile-cycle shortcuts continue
+-- from the exact state that was saved.
+function M.sync_custom_profiles(unified_name, appearance_name, animation_name)
+    if type(unified_name) ~= "string"
+        or type(appearance_name) ~= "string"
+        or type(animation_name) ~= "string" then
+        return false, "Profile names must be strings"
+    end
+
+    unified_name = string.lower(unified_name)
+    appearance_name = string.lower(appearance_name)
+    animation_name = string.lower(animation_name)
+
+    -- The unified cursor may point to the virtual Custom preset, while the
+    -- appearance and animation cursors must always point to real profiles.
+    local unified_index = profile_index(unified_name)
+    local appearance_index = builtin_profile_index(appearance_name)
+    local animation_index = builtin_profile_index(animation_name)
+
+    if not unified_index or not appearance_index or not animation_index then
+        return false, "One or more saved profiles are not registered"
+    end
+
+    local appearance_exists = false
+    for _, name in ipairs(appearance_profiles.names()) do
+        if string.lower(name) == appearance_name then
+            appearance_exists = true
+            break
+        end
+    end
+
+    if not appearance_exists then
+        return false, "Saved appearance profile is not registered: " .. appearance_name
+    end
+
+    if not animation_profiles.has(animation_name) then
+        return false, "Saved animation profile is not registered: " .. animation_name
+    end
+
+    current_profile_index = unified_index
+    current_appearance_index = appearance_index
+    current_animation_index = animation_index
+    return true
 end
 
 return M
