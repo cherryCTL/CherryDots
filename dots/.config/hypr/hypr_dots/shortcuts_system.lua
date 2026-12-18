@@ -36,25 +36,25 @@ hl.bind(
 
 hl.bind(
     vars.mainMod .. " + F2",
-    hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+    hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%-"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     vars.mainMod .. " + SHIFT + F2",
-    hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 5%-"),
+    hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 1%-"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     vars.mainMod .. " + F3",
-    hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+    hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 1%+"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     vars.mainMod .. " + SHIFT + F3",
-    hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 5%+"),
+    hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 1%+"),
     { locked = true, repeating = true }
 )
 
@@ -71,8 +71,8 @@ hl.bind(
     { locked = true }
 )
 
-bind_brightness(vars.mainMod .. " + F6", "5%-")
-bind_brightness(vars.mainMod .. " + F7", "5%+")
+bind_brightness(vars.mainMod .. " + F6", "1%-")
+bind_brightness(vars.mainMod .. " + F7", "1%+")
 
 hl.bind(
     vars.mainMod .. " + SHIFT + F8",
@@ -113,13 +113,13 @@ hl.bind(
 
 hl.bind(
     vars.mainMod .. " + SHIFT + F10",
-    hl.dsp.exec_cmd("playerctl position 10-"),
+    hl.dsp.exec_cmd("playerctl position 5-"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     vars.mainMod .. " + SHIFT + F11",
-    hl.dsp.exec_cmd("playerctl position 10+"),
+    hl.dsp.exec_cmd("playerctl position 5+"),
     { locked = true, repeating = true }
 )
 
@@ -158,13 +158,13 @@ hl.bind(
 -- Fn + Shift + Next/Previous seek forward/backward by 10 seconds.
 hl.bind(
     "SHIFT + XF86AudioNext",
-    hl.dsp.exec_cmd("playerctl position 10+"),
+    hl.dsp.exec_cmd("playerctl position 5+"),
     { locked = true, repeating = true }
 )
 
 hl.bind(
     "SHIFT + XF86AudioPrev",
-    hl.dsp.exec_cmd("playerctl position 10-"),
+    hl.dsp.exec_cmd("playerctl position 5-"),
     { locked = true, repeating = true }
 )
 
