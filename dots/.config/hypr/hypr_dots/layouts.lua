@@ -16,11 +16,16 @@ local current = 1
 
 local function read_current_layout()
     local ok, layout = pcall(hl.get_config, "general.layout")
-    if ok and type(layout) == "string" and layout_indices[layout] then
+    if not ok then
+        return nil, "Could not read the active layout: " .. tostring(layout)
+    end
+    if layout == nil then
+        return layouts[current]
+    end
+    if type(layout) == "string" and layout_indices[layout] then
         return layout
     end
-
-    return layouts[current]
+    return nil, "Hyprland returned an unsupported active layout: " .. tostring(layout)
 end
 
 local function cycle_layout(direction)
@@ -29,52 +34,58 @@ local function cycle_layout(direction)
         return false
     end
 
-    local active_layout = read_current_layout()
-    local active_index = layout_indices[active_layout] or current
+    local active_layout, read_error = read_current_layout()
+    if not active_layout then
+        return false, nil, nil, read_error
+    end
+    local active_index = layout_indices[active_layout]
     local next_index = ((active_index - 1 + direction) % #layouts) + 1
     local next_layout = layouts[next_index]
 
-    local ok = pcall(hl.config, {
+    local ok, result = pcall(hl.config, {
         general = {
             layout = next_layout,
         },
     })
 
-    if not ok then
-        return false
+    if not ok or result == false then
+        local detail = ok and "Hyprland rejected the layout change" or tostring(result)
+        return false, active_layout, nil, detail
     end
 
     current = next_index
     return true, active_layout, next_layout
 end
 
--- MainMod + V moves forward; MainMod + Shift + V moves backward.
+-- Layout changes are exposed through this module instead of a global.
 -- Returns: success, previous_layout, next_layout.
-change_layouts = function(direction)
-    return cycle_layout(direction or 1)
-end
 
 -- Scrolling layout configuration.
-hl.config({
+-- Apply the layout defaults in one compositor call. This reduces startup
+-- config dispatches and avoids leaving only a subset configured if a call
+-- fails partway through.
+local config_ok, config_result = pcall(hl.config, {
     scrolling = {
         fullscreen_on_one_column = false,
-        column_width = 0.98,
+        -- Two side-by-side columns use about 90% of the monitor width.
+        column_width = 0.45,
     },
-})
-
--- Dwindle layout configuration.
-hl.config({
     dwindle = {
         preserve_split = true,
     },
-})
-
--- Master layout configuration.
-hl.config({
     master = {
+        -- Keep the master pane at 70% and the slave area at 30%.
+        mfact = 0.70,
         new_status = "master",
     },
 })
+
+if not config_ok then
+    error("Could not apply tiling layout settings: " .. tostring(config_result))
+end
+if config_result == false then
+    error("Hyprland rejected tiling layout settings")
+end
 
 return {
     names = layouts,
@@ -84,4 +95,5 @@ return {
     previous = function()
         return cycle_layout(-1)
     end,
+    change = cycle_layout,
 }

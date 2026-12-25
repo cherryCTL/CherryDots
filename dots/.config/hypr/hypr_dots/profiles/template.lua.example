@@ -1,0 +1,319 @@
+--[=[
+HYPRDOTS PROFILE AUTHORING GUIDE — READ THIS BEFORE CREATING A PROFILE
+
+Audience: coding agents and humans extending this HyprDots configuration.
+Purpose: this file is a safe, copyable example for creating a NEW BUILT-IN THEME.
+It is deliberately named "template.lua.example" so theme_registry.lua does NOT
+load it. Copy it to a real lowercase *.lua filename before adding a theme.
+
+==========================================================================
+1. FIRST CHOOSE THE RIGHT PROFILE TYPE
+==========================================================================
+
+There are TWO different systems. Do not mix them up.
+
+A) BUILT-IN THEME (the type this template creates)
+   - File location: hypr_dots/profiles/<theme_id>.lua
+   - Example: hypr_dots/profiles/my_theme.lua
+   - It is a permanent, hand-authored theme containing appearance + animation.
+   - theme_registry.lua discovers only *.lua files directly inside profiles/.
+   - The theme joins the unified MainMod+N / MainMod+Shift+N cycle.
+   - Do NOT edit hypr_dots/variables.lua for a new profile by default. The
+     registry auto-discovers every *.lua file in this folder and appends any
+     profile not already listed in M.profile_order using its file-level `order`.
+   - Only edit M.profile_order if the user explicitly asks for a custom cycle
+     position or explicitly authorizes changing the central profile list.
+
+B) NUMBERED CUSTOM SNAPSHOT (NOT what this template creates)
+   - Directory: hypr_dots/profiles/custom/
+   - Files are named custom_1.lua, custom_2.lua, custom_3.lua, and so on.
+   - The application creates these automatically when the user presses
+     MainMod+Shift+B. Each snapshot captures the currently active appearance,
+     animation profile, curves, and profile cursors.
+   - Do NOT hand-author, rename, or copy a built-in theme into this directory.
+   - Do NOT add custom_N IDs to M.profile_order. The application discovers and
+     appends numbered snapshots automatically.
+   - Do not overwrite existing custom_N files; the save system intentionally
+     refuses to overwrite a saved snapshot.
+
+Useful existing commands/shortcuts:
+   MainMod+N             next built-in/custom profile
+   MainMod+Shift+N       previous built-in/custom profile
+   MainMod+Shift+B       save current live state as the next custom_N snapshot
+   MainMod+B             show the saved custom-profile list/help
+
+==========================================================================
+2. HOW TO ADD A NEW BUILT-IN THEME (AGENT CHECKLIST)
+==========================================================================
+
+When asked to create a new built-in profile, an agent MUST:
+
+1) Read these files before editing:
+   - hypr_dots/profiles/template.lua.example (this guide and starter table)
+   - at least one existing profile, e.g. normal.lua, rush.lua, or performance.lua
+   - hypr_dots/appearance.lua (authoritative Appearance defaults and special types)
+   - hypr_dots/animations.lua (animation validation, supported leaves and styles)
+   - hypr_dots/theme_registry.lua (theme discovery and required top-level fields)
+   - hypr_dots/variables.lua is read-only for this task unless the user
+     explicitly requests a custom cycle position or a profile-order change.
+
+2) Pick a unique lowercase theme ID containing only a-z, 0-9, underscore, or
+   hyphen. The filename must be <theme_id>.lua. Do not use spaces, uppercase,
+   dots, or the reserved pattern custom_<digits>.
+   Example ID: sakura_dream
+
+3) Copy this template to hypr_dots/profiles/<theme_id>.lua. Edit only the
+   returned data table. Keep the `return { ... }` structure.
+
+4) Set all required top-level fields:
+      name       non-empty display name (string)
+      appearance table of valid Hyprland appearance settings
+      animation  table of valid animation profile settings
+   Optional fields:
+      order      finite number; fallback ordering when not explicit in
+                 variables.lua -> M.profile_order (only if the user explicitly
+                 requests a custom cycle position)
+      curves     dense array of named curve definitions used by this profile
+
+5) Give the theme one unique curve name, prefixed with the theme ID. The
+   `animation.curve` value MUST exactly match one curve's `name` in `curves`.
+   Curve names are global in Hyprland; never reuse another theme's name for a
+   different definition. Avoid changing an existing theme's curve definition.
+
+6) Do NOT edit variables.lua by default. The theme_registry automatically
+   discovers the new file and appends it to the cycle using its numeric `order`.
+   Only add the ID to M.profile_order when the user explicitly asks for a custom
+   cycle position or explicitly requests editing that list. Never add custom_N
+   snapshots to this list.
+
+7) Validate the finished file and the whole project:
+   - Lua syntax must pass.
+   - theme_registry must discover the file and receive a returned table.
+   - `name`, `appearance`, and `animation` must have the correct types.
+   - all color, font-weight, animation-leaf, style, speed, and curve rules below
+     must pass.
+   - no duplicate theme ID, profile-order ID, or curve name.
+   - confirm the theme appears in the cycle and does not alter other shortcuts.
+   - reload Hyprland after installation; discovery occurs at module load time.
+
+==========================================================================
+3. THE THEME FILE IS DATA, NOT AN EXECUTABLE SCRIPT
+==========================================================================
+
+IMPORTANT: theme_registry loads each theme in an isolated/empty Lua environment
+and expects the file to return a table. Therefore:
+
+- Do not call require(), hl.config(), hl.curve(), io.*, os.*, os.execute(),
+  io.popen(), shell commands, notifications, timers, or keybind registration.
+- Do not read environment variables or depend on mutable globals.
+- Do not add side effects or startup logic.
+- Do not return a function, string, nil, or multiple values; return one table.
+- Keep calculations and dynamic behavior out of theme files. Use literal data.
+- Do not edit theme_registry.lua, appearance.lua, animations.lua, or the
+  profile switcher just to add an ordinary new theme; the registry is designed
+  to discover new files automatically.
+
+==========================================================================
+4. APPEARANCE SECTION — VALID VALUES AND SAFE PRACTICE
+==========================================================================
+
+`appearance` is a partial Hyprland config tree. appearance.lua merges it with
+its known defaults and validates theme-to-theme type consistency. A theme does
+not need to repeat every default setting; define only values it intentionally
+changes. Use existing profile files as the canonical examples for this build.
+
+Rules for agents:
+- Only use real Hyprland option paths supported by this project's
+  hypr_dots/appearance.lua defaults/schema and the installed Hyprland version.
+- Preserve the nesting used by Hyprland: for example, general.*,
+  decoration.shadow.*, decoration.blur.*, decoration.glow.*, group.groupbar.*.
+- Prefer explicit, documented values. Do not invent option names based on a
+  different Hyprland release.
+- Numeric values must be finite numbers: no NaN, math.huge, or -math.huge.
+- Boolean fields must be true/false, not "true"/"false" strings.
+- Keep scalar/table shapes consistent with existing themes and the schema.
+  In particular, Hyprland may expose gaps as a four-side table in Lua; when
+  authoring a side-specific gap table use only top, right, bottom, left keys
+  with finite numeric values. Do not flatten a live four-side value to a scalar.
+- Color options listed by appearance.lua's color-path validator accept a valid
+  color string or supported legacy ARGB integer. For new themes, ALWAYS prefer
+  explicit strings such as "rgba(d5ffcc00)" or "rgb(d5ffcc)". Do not use a
+  decimal number for a color. Keep the exact syntax expected by the target
+  Hyprland option and compare with existing theme files.
+- Groupbar font_weight_active/font_weight_inactive accept named font-weight
+  presets (thin, ultralight, light, semilight, book, normal, medium, semibold,
+  bold, ultrabold, heavy, ultraheavy) or integer weights from 100 to 1000.
+  Prefer named presets for readability. Do not use arbitrary strings.
+- Blur `variant` is a string enum in the authored theme (use only a variant
+  supported by the installed Hyprland version, e.g. one already used in the
+  existing profiles). The Lua API may expose its resolved/internal value in a
+  different representation; do not copy that runtime representation into a
+  theme or custom snapshot.
+- Do not add unused color fields merely to fill out a large config. A smaller
+  partial appearance table is preferred and inherits defaults safely.
+- Window shadows are globally forced off by appearance.lua policy. Do not
+  bypass or remove that policy when adding a theme.
+
+Before adding an Appearance key, inspect appearance.lua and at least one
+existing theme. If its type or exact Hyprland syntax is uncertain, do not guess:
+verify the installed Hyprland 0.57 option type first.
+
+==========================================================================
+5. ANIMATION SECTION — REQUIRED SHAPE
+==========================================================================
+
+The `animation` table requires:
+
+- settings: table (required; may be empty)
+- curve: non-empty string matching a curve defined in this file
+- kind: exactly "bezier" or "spring"
+- speed: finite number greater than zero
+
+Optional fields:
+- workspace_direction: "vertical" or "horizontal"
+- window_style: "slide", "popin", "gnomed", "slide left", "slide right",
+  "slide top", "slide bottom", or "popin NN%" where NN is 1..100
+- workspace_distance: positive percentage string such as "12%" or "20%"
+- workspace_curve: optional non-empty curve name defined in this file
+
+`settings` overrides individual Hyprland animation leaves. Each value must be
+an object/table. Supported leaf names in this project are exactly:
+
+  global
+  windows, windowsIn, windowsOut, windowsMove
+  layers, layersIn, layersOut
+  fade, fadeIn, fadeOut, fadeSwitch, fadeShadow
+  fadeGlow, fadeDim, fadeLayers, fadeLayersIn, fadeLayersOut
+  fadePopups, fadePopupsIn, fadePopupsOut, fadeDpms
+  border, borderangle, shadowangle, glowangle
+  workspaces, workspacesIn, workspacesOut
+  specialWorkspace, specialWorkspaceIn, specialWorkspaceOut
+  zoomFactor, monitorAdded
+
+Each leaf override may contain:
+- speed: finite number greater than zero
+- style: non-empty string supported for that Hyprland animation leaf
+- kind and curve: define BOTH together to override the profile-wide curve for
+  this leaf. `kind` must be `bezier` or `spring`, and `curve` must name a curve
+  in this theme whose definition type matches `kind`.
+
+A per-leaf style overrides the profile-generated style, including on workspace
+leaves. This is useful when matching upstream presets that use explicit styles
+such as `slide`, `slide top`, or `slide bottom` instead of directional slidefade.
+
+Do not set speed to zero to disable an animation. This project uses the
+profile-level `disabled = true` mechanism for a fully disabled profile; normal
+built-in themes should instead provide a valid positive speed and curve.
+Animation speed is measured in deciseconds in this project (1 = 100 ms).
+
+Window style is validated separately from per-leaf styles. Use one of the exact
+forms listed above. Workspace direction is stored in the active profile state
+and is used to format workspace transitions. Use a percentage string for the
+workspace distance, not a bare number.
+
+==========================================================================
+6. CURVES SECTION — REQUIRED MATCHING AND UNIQUENESS
+==========================================================================
+
+`curves` is optional, but a normal enabled animation profile needs a valid
+curve. Define curves as a dense Lua array (1, 2, 3... with no holes):
+
+  curves = {
+      {
+          name = "sakura_my_theme",
+          definition = {
+              type = "bezier",
+              points = { {0.22, 1.0}, {0.36, 1.0} },
+          },
+      },
+  },
+
+Then set animation.curve = "sakura_my_theme". The names must match exactly.
+Use a unique name prefixed by the theme ID (e.g. sakura_dream_main). Do not
+reuse a name from normal.lua, silk.lua, lumen.lua, rush.lua, jiggle.lua,
+arctic.lua, performance.lua, or another custom theme.
+
+The definition's exact schema must be compatible with the Hyprland Lua API.
+Follow the form used in existing profiles and verify it against Hyprland 0.57.
+Do not invent additional curve fields or silently change curve types.
+
+==========================================================================
+7. EXAMPLE WORKFLOW AND FINAL REVIEW
+==========================================================================
+
+Example for a coding agent asked to add a permanent theme named "Dream":
+
+1) Choose ID: dream.
+2) Copy this file to hypr_dots/profiles/dream.lua.
+3) Change name to "Dream" and choose a unique numeric order.
+4) Design a partial appearance table using verified Hyprland options.
+5) Add a complete animation table with positive speed, supported kind, settings,
+   workspace direction, window style and matching unique curve.
+6) Do NOT edit variables.lua. The profile is auto-discovered and appended to
+   the cycle using its `order` field. Only edit M.profile_order if the user
+   explicitly asks for a particular cycle position or asks to edit that list.
+7) Validate Lua syntax and the entire theme registry/animation schema.
+8) Review the diff: normally only dream.lua should change. Do not modify
+   variables.lua, delete existing themes, or change shortcuts without request.
+9) Reload Hyprland and verify MainMod+N / MainMod+Shift+N cycle through Dream.
+
+Do not put this built-in Dream theme under profiles/custom/. That directory is
+reserved for application-generated custom_N snapshots.
+
+This template is documentation + starter data only. It is not an active theme
+until copied to a real *.lua filename in the parent profiles/ directory.
+]=]
+
+return {
+    name = "My Theme",
+    order = 110,
+    appearance = {
+        general = {
+            border_size = 2,
+            gaps_in = 2,
+            gaps_out = 8,
+        },
+        decoration = {
+            active_opacity = 1.0,
+            inactive_opacity = 1.0,
+            fullscreen_opacity = 1.0,
+            rounding = 8,
+            rounding_power = 3,
+            shadow = {
+                enabled = false,
+            },
+            blur = {
+                enabled = false,
+            },
+        },
+    },
+    animation = {
+        workspace_direction = "vertical",
+        window_style = "popin 99%",
+        curve = "sakura_my_theme",
+        kind = "bezier",
+        speed = 3.0,
+        workspace_distance = "12%",
+        settings = {
+            windows = { speed = 2.2 },
+            windowsIn = { speed = 2.0 },
+            windowsOut = { speed = 1.6 },
+            windowsMove = { speed = 2.8 },
+            layers = { speed = 3.2, style = "fade" },
+            layersIn = { speed = 3.2, style = "fade" },
+            layersOut = { speed = 2.6, style = "fade" },
+            border = { speed = 2.3 },
+            zoomFactor = { speed = 2.8 },
+            monitorAdded = { speed = 3.5 },
+        },
+    },
+    curves = {
+        {
+            name = "sakura_my_theme",
+            definition = {
+                type = "bezier",
+                points = { {0.22, 1.0}, {0.36, 1.0} },
+            },
+        },
+    },
+}

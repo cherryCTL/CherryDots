@@ -12,9 +12,12 @@ local workspaces = {
 }
 
 for i = 1, 10 do
-    hl.workspace_rule({
+    local result = hl.workspace_rule({
         workspace = tostring(i),
         persistent = true,
         default_name = workspaces[i],
     })
+    if result == false then
+        error("Hyprland rejected workspace rule for " .. tostring(i))
+    end
 end

@@ -1,5 +1,5 @@
 
-hl.config({
+local input_result = hl.config({
     input = {
         kb_layout  = "us,ir",
         kb_variant = "",
@@ -18,3 +18,7 @@ hl.config({
         },
     },
 })
+
+if input_result == false then
+    error("Hyprland rejected the input configuration")
+end

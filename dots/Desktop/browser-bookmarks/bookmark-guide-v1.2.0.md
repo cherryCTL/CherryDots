@@ -1,6 +1,6 @@
 # Bookmark Guide
 
-> **Guide version:** `1.0.0`  
+> **Guide version:** `1.2.0`
 > **Purpose:** The authoritative editing, naming, categorisation, exception, and versioning rules for the General and NSFW bookmark collections.
 
 This guide is the source of truth for maintaining the bookmark files. Read it before editing, reorganising, importing, or rebuilding either collection. Browser-exported HTML files are data; this guide defines how that data must be managed.
@@ -82,8 +82,7 @@ Use the following categories when relevant. Reuse an existing category rather th
 
 | Category | What belongs here |
 |---|---|
-| `Gaming` | PC and console games, game downloads, game communities, ROMs, emulation, fan patches, and game-related services. |
-| `Minecraft` | Minecraft launchers, mod platforms, resource packs, servers, maps, skins, and Minecraft-specific tools. |
+| `Gaming` | PC, console, Android, and Minecraft games; Minecraft launchers, mod platforms, resource packs, servers, maps, skins, ROMs, emulation, fan patches, game communities, and related services. |
 | `Anime` | Anime catalogues, anime streaming, manga/anime tracking, and anime-specific communities that are not adult-only. |
 | `Wallpapers` | Desktop/mobile wallpapers, live wallpapers, backgrounds, and wallpaper galleries. |
 | `Social & Media` | General social networks and user-generated media platforms, including video/photo sharing and discussion networks. |
@@ -102,6 +101,19 @@ Use the following categories when relevant. Reuse an existing category rather th
 | `Design & Prototyping` | Wireframe tools, whiteboards, diagram editors, mockup tools, and interface/prototype design services. |
 
 A category may be added when a genuinely new group of bookmarks needs it. Before adding one, check whether an existing category already covers the site's main purpose. Do not create a category for one bookmark unless that bookmark has a clear, useful reason to stand alone.
+
+### Optional nested-folder rules
+
+The approved categories above remain the top-level folders. A category may contain second-level folders when that category has enough bookmarks and meaningful subgroups make browsing easier.
+
+1. Do not create subfolders by default. Use them only for large or varied categories where users benefit from a clear split, typically when there are around 6 or more bookmarks or at least two stable groups.
+2. Use a single, meaningful classification dimension for each parent category, such as platform, content type, or primary function. Keep the folder names in English, short, and descriptive.
+3. Prefer one nested level. Do not create folder trees several levels deep unless the user explicitly requests them.
+4. Do not create a one-bookmark subfolder merely to make the tree look symmetrical. Keep unmatched bookmarks directly inside the parent category. A one-item subfolder is acceptable only when it represents an explicitly requested or clearly distinct group that is likely to grow.
+5. Do not split a small category when its bookmarks already form one coherent group. In particular, do not force every approved category to have subfolders.
+6. Moving a bookmark into or out of a subfolder is an organisational move. Record its exact old path and new path in the Change Log and increase the affected collection's `MINOR` version.
+7. Apply the same optional approach to NSFW categories, but keep the NSFW collection flat unless its actual bookmark count and subject diversity justify a useful split.
+
 
 ### NSFW collection: approved categories
 
@@ -293,3 +305,126 @@ Do not rely on custom HTML comments, custom tags, or hidden metadata inside the 
 ---
 
 For every future release, append a dated entry here using the template in §7. Keep General, NSFW, and Guide versions independent. For a cross-collection move, record both collection-side events and the exact old and new categories. Do not rewrite or delete previous release entries.
+
+
+### 2026-12-25 — General v1.0.0 → v1.1.0
+
+**Summary:** Added six bookmarks from the December 25 browser export, assigned them to approved categories, and removed one clearly non-functional tracking parameter. The General collection now contains 76 bookmarks.
+
+**Added**
+- `Recompa` — https://recompa.app/ — `Gaming` — Added in General `v1.1.0`.
+- `PixVerse` — https://app.pixverse.ai/creation/video — `AI Tools` — Added in General `v1.1.0`.
+- `AnkerGames` — https://ankergames.net/ — `Gaming` — Added in General `v1.1.0`.
+- `Fumuseum` — https://fumoshare.com/museum — `Social & Media` — Added in General `v1.1.0`.
+- `Reddit r/Roms` — https://www.reddit.com/r/Roms/comments/1vg5ruw/2065_ps2_games_torrent_in_iso_no_compressed_files/ — `Gaming` — Added in General `v1.1.0`.
+- `Google Drive` — https://drive.google.com/drive — `File Hosting` — Added in General `v1.1.0`.
+
+**Updated**
+- `RomHack Plaza` — https://romhackplaza.org/ — removed the clearly non-functional `utm_source=chatgpt.com` tracking parameter; destination unchanged — Updated in General `v1.1.0`.
+
+**Moved**
+
+No existing bookmark was moved between established categories or between General and NSFW.
+
+**Removed**
+
+None.
+
+**Needs review**
+
+None.
+
+**NSFW collection:** No NSFW HTML export was included in this update. The documented NSFW baseline `v1.0.0` was not modified; no replacement NSFW file was generated.
+
+
+### 2026-12-25 — Guide v1.0.0 → v1.1.0
+
+**Summary:** Added optional nested-folder rules for large and diverse bookmark categories. The guide now recommends subfolders only when they materially improve navigation, generally keeps folder depth to one additional level, and requires URL-specific Change Log entries for folder moves.
+
+**Updated**
+- §3 — Added optional nested-folder rules for General and NSFW collections. Approved categories remain top-level; small or coherent categories should remain flat.
+- §8 — The AI editing workflow now applies the nested-folder rules when reorganising bookmarks.
+
+### 2026-12-25 — General v1.1.0 → v1.2.0
+
+**Summary:** Added useful second-level folders under `Gaming` and `AI Tools`. Other categories remain unchanged and flat. No bookmarks were added, removed, or renamed.
+
+**Moved**
+- `RomHack Plaza` — https://romhackplaza.org/ — `Gaming` → `Gaming/Retro & Emulation` — Moved in General `v1.2.0`.
+- `CDRomance` — https://cdromance.org/?s=street+of+rage — `Gaming` → `Gaming/Retro & Emulation` — Moved in General `v1.2.0`.
+- `ROMsFun` — https://romsfun.com/ — `Gaming` → `Gaming/Retro & Emulation` — Moved in General `v1.2.0`.
+- `SteamRip` — https://steamrip.com/ — `Gaming` → `Gaming/PC Games` — Moved in General `v1.2.0`.
+- `GameQ` — https://gameq.ir/ — `Gaming` → `Gaming/PC Games` — Moved in General `v1.2.0`.
+- `PlayPod` — https://playpod.ir/fa/game — `Gaming` → `Gaming/Browser & Cloud Gaming` — Moved in General `v1.2.0`.
+- `RetroGames Online` — https://www.retrogames.onl/ — `Gaming` → `Gaming/Retro & Emulation` — Moved in General `v1.2.0`.
+- `Free Linux PC Games` — https://freelinuxpcgames.com/ — `Gaming` → `Gaming/PC Games` — Moved in General `v1.2.0`.
+- `GOG Unlocked` — https://gogunlocked.com/ — `Gaming` → `Gaming/PC Games` — Moved in General `v1.2.0`.
+- `Resident Evil Outbreak` — https://outbreakweb.com/file1/ — `Gaming` → `Gaming/Browser & Cloud Gaming` — Moved in General `v1.2.0`.
+- `Outbreak Web` — https://outbreakweb.com/ — `Gaming` → `Gaming/Browser & Cloud Gaming` — Moved in General `v1.2.0`.
+- `SteamUnlocked` — https://steamunlocked.org/ — `Gaming` → `Gaming/PC Games` — Moved in General `v1.2.0`.
+- `PlayPorted` — https://playported.com/ — `Gaming` → `Gaming/Retro & Emulation` — Moved in General `v1.2.0`.
+- `Recompa` — https://recompa.app/ — `Gaming` → `Gaming/Android Games` — Moved in General `v1.2.0`.
+- `AnkerGames` — https://ankergames.net/ — `Gaming` → `Gaming/PC Games` — Moved in General `v1.2.0`.
+- `Reddit r/Roms` — https://www.reddit.com/r/Roms/comments/1vg5ruw/2065_ps2_games_torrent_in_iso_no_compressed_files/ — `Gaming` → `Gaming/Retro & Emulation` — Moved in General `v1.2.0`.
+- `ChatGPT` — https://chatgpt.com/ — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `DeepSeek` — https://chat.deepseek.com/ — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `Google Gemini` — https://gemini.google.com/app — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `Boof AI` — https://chat.boofai.com/ — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `GapGPT` — https://gapgpt.app/chat — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `Moescape` — https://moescape.ai/ — `AI Tools` → `AI Tools/AI Creation` — Moved in General `v1.2.0`.
+- `Grok` — https://grok.com/ — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `Claude` — https://claude.ai/new — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `Z.ai` — https://chat.z.ai/ — `AI Tools` → `AI Tools/AI Assistants & Chat` — Moved in General `v1.2.0`.
+- `PixVerse` — https://app.pixverse.ai/creation/video — `AI Tools` → `AI Tools/AI Creation` — Moved in General `v1.2.0`.
+
+**Added**
+
+None.
+
+**Updated**
+
+None. Bookmark titles, URLs, favicons, and add dates were preserved.
+
+**Removed**
+
+None.
+
+**Needs review**
+
+None.
+
+**NSFW collection:** No NSFW HTML export was supplied for this edit. The documented NSFW baseline `v1.0.0` remains unchanged; no replacement NSFW file was generated.
+
+
+### 2026-12-25 — Guide v1.1.0 → v1.2.0
+
+**Summary:** Removed `Minecraft` as a standalone General top-level category and included Minecraft services and content within the `Gaming` category definition.
+
+**Updated**
+- §3 — Expanded the `Gaming` category to explicitly include Minecraft games, launchers, mod platforms, resource packs, servers, maps, skins, and related tools. Removed the separate `Minecraft` category.
+
+### 2026-12-25 — General v1.2.0 → v1.3.0
+
+**Summary:** Merged the standalone `Minecraft` category into `Gaming` by moving Modrinth directly into `Gaming`. No bookmark was added, removed, or renamed.
+
+**Moved**
+- `Modrinth` — https://modrinth.com/ — `Minecraft` → `Gaming` — Moved in General `v1.3.0`.
+
+**Added**
+
+None.
+
+**Updated**
+
+None. The bookmark title, URL, favicon, and add date were preserved.
+
+**Removed**
+
+None. The empty top-level `Minecraft` folder was removed after moving its bookmark.
+
+**Needs review**
+
+None.
+
+**NSFW collection:** No NSFW HTML export was supplied for this edit. The documented NSFW baseline `v1.0.0` remains unchanged.
+

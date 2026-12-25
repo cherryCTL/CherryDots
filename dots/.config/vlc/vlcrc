@@ -1,0 +1,34 @@
+# VLC settings for the Hyprland in-app shortcut router.
+# Merge with ~/.config/vlc/vlcrc, or use as a minimal config after backing up the old one.
+
+# Built-in oldrc interface for aspect-ratio control. Bound to localhost only.
+extraintf=oldrc
+rc-host=tcp://127.0.0.1:4212/
+rc-fake-tty=1
+
+# Subtitle position (Hyprland sends Ctrl+Up / Ctrl+Down).
+key-subpos-up=Ctrl+Up
+key-subpos-down=Ctrl+Down
+
+# Subtitle synchronization (Hyprland sends Ctrl+Shift+Left / Ctrl+Shift+Right).
+# VLC uses 50 ms steps; this is the closest built-in equivalent to mpv sub-step.
+key-subdelay-down=Ctrl+Shift+Left
+key-subdelay-up=Ctrl+Shift+Right
+
+# Keep volume control available without colliding with subtitle positioning.
+key-vol-up=Ctrl+Shift+Up
+key-vol-down=Ctrl+Shift+Down
+
+# Subtitle text size. Hyprland's ALT+CTRL+SHIFT+G/K/0 routes these as Ctrl+Alt+G/K/0.
+key-subtitle-text-scale-up=Ctrl+Alt+g
+key-subtitle-text-scale-down=Ctrl+Alt+k
+key-subtitle-text-scale-normal=Ctrl+Alt+0
+
+# Subtitle rendering. Automatic size; adjust freetype-fontsize only if desired.
+freetype-fontsize=0
+freetype-color=16777215
+freetype-opacity=255
+freetype-outline-color=0
+freetype-outline-opacity=255
+freetype-outline-thickness=4
+# freetype-font=Your Font Family
